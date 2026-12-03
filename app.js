@@ -75,32 +75,47 @@
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     ticks: '<path d="m2 13 4 4 8-9"/><path d="m10 16 1 1 8-9"/>',
     leaf: '<path d="M5 19C5 10 11 5 20 4c-1 9-6 15-15 15z"/><path d="M5 19 13 11"/>',
+    speaker: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'
   };
   const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
 
   /* =================== Seed (mode demo) =================== */
   function seedJadwal(pros, days = 14) {
-    const slots = [['10:00', '10:50'], ['13:00', '13:50'], ['19:00', '19:50']];
+    const ON = [['09:00', '09:30'], ['10:00', '10:30'], ['13:00', '13:30'], ['15:00', '15:30'], ['19:00', '19:30'], ['20:00', '20:30']];
+    const OFF = [['10:00', '10:50'], ['13:00', '13:50'], ['16:00', '16:50']];
     const rows = [];
     pros.forEach((p) => {
       for (let d = 1; d <= days; d++) {
         const dt = new Date(); dt.setDate(dt.getDate() + d);
         if (dt.getDay() === 0) continue;
         const t = ymd(dt);
-        slots.forEach((s) => rows.push({
-          id: `J-${p.id}-${t.replace(/-/g, '')}-${s[0].replace(':', '')}`, profesional_id: p.id, tanggal: t,
-          jam_mulai: s[0], jam_selesai: s[1], mode: s[0] === '19:00' ? 'online' : 'online,offline', status: 'tersedia'
-        }));
+        [['online', ON], ['offline', OFF]].forEach(([m, slots]) => {
+          if (!String(p.layanan || 'online').includes(m)) return;
+          slots.forEach((sl) => rows.push({
+            id: `J-${p.id}-${t.replace(/-/g, '')}-${sl[0].replace(':', '')}${m === 'offline' ? 'F' : ''}`, profesional_id: p.id, tanggal: t,
+            jam_mulai: sl[0], jam_selesai: sl[1], mode: m, status: 'tersedia'
+          }));
+        });
       }
     });
     return rows;
   }
   const RULES = 'Jaga kerahasiaan cerita anggota.|Dengarkan tanpa menghakimi.|Jangan membagikan saran obat.|Hormati batas dan kenyamanan bersama.';
   function seedContent() {
+    // Data dokter DUMMY (fiktif) — sama dengan seed di Code.gs, tanpa kolom akun
     const Profesional = [
-      { id: 'P01', nama: 'Nadia Putri, M.Psi.', peran: 'Psikolog klinis', topik: 'Stres · relasi · pengembangan diri', harga: '180000', lokasi_offline: 'Klinik Sehatin, Jakarta Selatan', aktif: 'TRUE' },
-      { id: 'P02', nama: 'dr. Arga Pratama, Sp.KJ', peran: 'Psikiater', topik: 'Kecemasan · evaluasi medis', harga: '250000', lokasi_offline: 'Klinik Sehatin, Jakarta Selatan', aktif: 'TRUE' }
+      { id: 'P01', nama: 'Nadia Putri, M.Psi.', peran: 'Psikolog klinis', topik: 'Stres · relasi · pengembangan diri', harga: '25000', lokasi_offline: '', aktif: 'TRUE', layanan: 'online', klinik: 'Sehatin Online', alamat_klinik: '', kota: '', lat: '', lng: '', pengalaman: '6', str: 'SIPP-DUMMY-0001', bio: 'Berpengalaman mendampingi dewasa muda menghadapi stres kerja, kecemasan sosial, dan masalah relasi dengan pendekatan CBT.' },
+      { id: 'P02', nama: 'dr. Arga Pratama, Sp.KJ', peran: 'Psikiater', topik: 'Kecemasan · gangguan tidur · evaluasi medis', harga: '25000', lokasi_offline: '', aktif: 'TRUE', layanan: 'online', klinik: 'Sehatin Online', alamat_klinik: '', kota: '', lat: '', lng: '', pengalaman: '9', str: 'STR-DUMMY-0002', bio: 'Psikiater dengan fokus gangguan kecemasan, depresi, dan gangguan tidur. Dapat memberikan resep obat bila diperlukan.' },
+      { id: 'P03', nama: 'dr. Rizky Hidayat, Sp.KJ', peran: 'Psikiater', topik: 'Depresi · bipolar · evaluasi medis', harga: '180000', lokasi_offline: 'Klinik Sehatin BSD', aktif: 'TRUE', layanan: 'offline', klinik: 'Klinik Sehatin BSD', alamat_klinik: 'Jl. Pahlawan Seribu, BSD City, Serpong', kota: 'Tangerang Selatan', lat: '-6.3016', lng: '106.6527', pengalaman: '11', str: 'STR-DUMMY-0003', bio: 'Psikiater dewasa dengan pengalaman menangani depresi, gangguan bipolar, dan gangguan cemas menyeluruh.' },
+      { id: 'P04', nama: 'Laras Wulandari, M.Psi., Psikolog', peran: 'Psikolog klinis', topik: 'Kecemasan · trauma · keluarga', harga: '180000', lokasi_offline: 'Sehatin Care Bintaro', aktif: 'TRUE', layanan: 'offline', klinik: 'Sehatin Care Bintaro', alamat_klinik: 'Bintaro Jaya Sektor 9, Pondok Aren', kota: 'Tangerang Selatan', lat: '-6.2735', lng: '106.7176', pengalaman: '7', str: 'SIPP-DUMMY-0004', bio: 'Psikolog klinis yang mendampingi klien dengan kecemasan, pengalaman traumatis, dan dinamika keluarga.' },
+      { id: 'P05', nama: 'dr. Dimas Saputra, Sp.KJ', peran: 'Psikiater', topik: 'Gangguan tidur · kecemasan', harga: '180000', lokasi_offline: 'Klinik Sehatin Pamulang', aktif: 'TRUE', layanan: 'offline', klinik: 'Klinik Sehatin Pamulang', alamat_klinik: 'Jl. Siliwangi, Pamulang', kota: 'Tangerang Selatan', lat: '-6.3424', lng: '106.7380', pengalaman: '8', str: 'STR-DUMMY-0005', bio: 'Fokus pada gangguan tidur, serangan panik, dan kecemasan yang berkaitan dengan pekerjaan.' },
+      { id: 'P06', nama: 'Sekar Ayuningtyas, M.Psi., Psikolog', peran: 'Psikolog klinis', topik: 'Remaja · akademik · self-esteem', harga: '180000', lokasi_offline: 'Sehatin Care Ciputat', aktif: 'TRUE', layanan: 'offline', klinik: 'Sehatin Care Ciputat', alamat_klinik: 'Jl. Ir. H. Juanda, Ciputat', kota: 'Tangerang Selatan', lat: '-6.3110', lng: '106.7560', pengalaman: '5', str: 'SIPP-DUMMY-0006', bio: 'Mendampingi remaja dan mahasiswa dalam tekanan akademik, kepercayaan diri, dan penyesuaian diri.' },
+      { id: 'P07', nama: 'dr. Fadli Ramadhan, Sp.KJ', peran: 'Psikiater', topik: 'Adiksi · depresi · evaluasi medis', harga: '180000', lokasi_offline: 'Klinik Sehatin Cikokol', aktif: 'TRUE', layanan: 'offline', klinik: 'Klinik Sehatin Cikokol', alamat_klinik: 'Jl. Jend. Sudirman, Cikokol', kota: 'Kota Tangerang', lat: '-6.1950', lng: '106.6330', pengalaman: '12', str: 'STR-DUMMY-0007', bio: 'Berpengalaman di layanan kesehatan jiwa rumah sakit, termasuk penanganan adiksi dan depresi berat.' },
+      { id: 'P08', nama: 'Maya Kusuma, M.Psi., Psikolog', peran: 'Psikolog klinis', topik: 'Pasangan · pernikahan · relasi', harga: '180000', lokasi_offline: 'Sehatin Care Gading Serpong', aktif: 'TRUE', layanan: 'offline', klinik: 'Sehatin Care Gading Serpong', alamat_klinik: 'Jl. Boulevard Gading Serpong, Kelapa Dua', kota: 'Kabupaten Tangerang', lat: '-6.2400', lng: '106.6290', pengalaman: '9', str: 'SIPP-DUMMY-0008', bio: 'Konseling individu dan pasangan, terutama komunikasi dalam relasi dan persiapan pernikahan.' },
+      { id: 'P09', nama: 'dr. Hana Prameswari, Sp.KJ', peran: 'Psikiater', topik: 'Kesehatan jiwa perempuan · pascapersalinan', harga: '180000', lokasi_offline: 'Klinik Sehatin Karawaci', aktif: 'TRUE', layanan: 'offline', klinik: 'Klinik Sehatin Karawaci', alamat_klinik: 'Jl. Imam Bonjol, Karawaci', kota: 'Kota Tangerang', lat: '-6.2240', lng: '106.6080', pengalaman: '10', str: 'STR-DUMMY-0009', bio: 'Menangani kesehatan jiwa perempuan, termasuk depresi pascapersalinan dan perubahan suasana hati.' },
+      { id: 'P10', nama: 'Andre Wijaya, M.Psi., Psikolog', peran: 'Psikolog klinis', topik: 'Burnout · karier · stres kerja', harga: '180000', lokasi_offline: 'Sehatin Care Alam Sutera', aktif: 'TRUE', layanan: 'offline', klinik: 'Sehatin Care Alam Sutera', alamat_klinik: 'Jl. Alam Sutera Boulevard, Serpong Utara', kota: 'Tangerang Selatan', lat: '-6.2240', lng: '106.6540', pengalaman: '6', str: 'SIPP-DUMMY-0010', bio: 'Membantu profesional muda mengelola burnout, kebingungan karier, dan stres di tempat kerja.' }
     ];
     return {
       Profesional,
@@ -552,56 +567,9 @@
     };
   };
 
-  V.konsul = function (mode) {
-    mode = mode === 'offline' ? 'offline' : 'online';
-    topbar({ title: 'Konsultasi ' + mode }); tabbar('home');
-    const v = render(`<h1 class="h-lg">Bantuan yang tepat, di waktu yang kamu butuhkan.</h1>
-      <p class="sub">Terhubung dengan tenaga profesional pilihanmu.</p>
-      <div class="seg"><button data-m="online" class="${mode === 'online' ? 'on' : ''}">Online</button><button data-m="offline" class="${mode === 'offline' ? 'on' : ''}">Offline</button></div>
-      <div class="note mt" style="align-items:center">${ic(mode === 'online' ? 'video' : 'hospital')}<div><b style="font-size:14px">${mode === 'online' ? 'Dari ruang nyamanmu' : 'Tatap muka, lebih dekat'}</b><br>${mode === 'online' ? 'Video call privat · durasi 50 menit' : esc((pros()[0] || {}).lokasi_offline || 'Klinik Sehatin')}</div></div>
-      <h2 class="h-md">Profesional untukmu</h2>
-      <div class="stack">${pros().map((p) => `<div class="pro"><div class="row" style="align-items:flex-start"><span class="icon-bubble">${ic(mode === 'online' ? 'heart' : 'hospital')}</span>
-        <div><div class="name">${esc(p.nama)}</div><div class="role">${esc(p.peran)}</div><div class="topic">${esc(p.topik)}</div></div></div>
-        <div class="foot"><span class="price">${rupiah(p.harga)}</span><a class="btn ghost sm" href="#/jadwal/${p.id}/${mode}">Pilih jadwal</a></div></div>`).join('')}</div>
-      <p class="small center mt">Privat, aman, dan tanpa menghakimi.</p>`);
-    v.querySelectorAll('.seg button').forEach((b) => (b.onclick = () => go('#/konsul/' + b.dataset.m)));
-  };
-
-  V.jadwal = function (proId, mode) {
-    mode = mode === 'offline' ? 'offline' : 'online';
-    const p = proBy(proId);
-    if (!p) return go('#/konsul/' + mode);
-    topbar({ title: 'Jadwal konsultasi', fallback: '#/konsul/' + mode }); tabbar('home');
-    const today = ymd();
-    const slots = S.data.Jadwal.filter((j) => j.profesional_id === p.id && String(j.status).toLowerCase() === 'tersedia' && j.tanggal > today && String(j.mode).toLowerCase().includes(mode))
-      .sort((a, b) => (a.tanggal + a.jam_mulai).localeCompare(b.tanggal + b.jam_mulai)).slice(0, 18);
-    let sel = slots[0] ? slots[0].id : null;
-    const v = render(`<h1 class="h-lg">Satu langkah menuju perasaan yang lebih baik.</h1>
-      <div class="card row mt"><span class="icon-bubble">${ic('heart')}</span><div><div style="font-weight:600">${esc(p.nama)}</div><div class="small">${esc(p.peran)} · sesi 50 menit</div></div></div>
-      <h2 class="h-md">Jadwal tersedia</h2>
-      <div class="slots" id="slots">${slots.length ? slots.map((s) => `<button class="slot" data-id="${s.id}">${ic('cal')}<div><div class="d">${esc(fmtLong(parseYmd(s.tanggal)))}</div><div class="h">${jam(s.jam_mulai)}–${jam(s.jam_selesai)} WIB</div></div></button>`).join('') : '<div class="empty">Belum ada jadwal tersedia. Coba mode lain atau cek lagi nanti.</div>'}</div>
-      <p class="link mt" style="font-size:14px">${mode === 'online' ? 'Online · video call privat' : 'Offline · ' + esc(p.lokasi_offline)}</p>
-      <div class="kv"><span>Biaya konsultasi</span><b>${rupiah(p.harga)}</b></div>
-      <div class="note">${ic('shield')}<div>Pembayaran dilakukan di klinik / saat sesi dimulai. Kamu bisa membatalkan lewat admin paling lambat 24 jam sebelum sesi.</div></div>
-      <button class="btn mt" id="book" ${slots.length ? '' : 'disabled'}>Konfirmasi jadwal</button>
-      ${isPsikiater(p) ? '<a class="btn ghost" href="#/obat">Pesan obat setelah sesi konsultasi →</a>' : ''}`);
-    const paint = () => v.querySelectorAll('.slot').forEach((b) => b.classList.toggle('on', b.dataset.id === sel));
-    v.querySelectorAll('.slot').forEach((b) => (b.onclick = () => { sel = b.dataset.id; paint(); }));
-    paint();
-    $('#book', v).onclick = () => {
-      const s = S.data.Jadwal.find((j) => j.id === sel);
-      if (!s) return;
-      const row = add('Booking', { id: uid('B'), user_id: S.user.user_id, profesional_id: p.id, jadwal_id: s.id, mode, tanggal: s.tanggal, jam: `${s.jam_mulai}-${s.jam_selesai}`, biaya: p.harga, status: 'Terjadwal', created_at: nowIso() });
-      patch('Jadwal', s.id, { status: 'dipesan' });
-      logActivity('konsul', 'Konsultasi ' + mode, `${p.nama} · ${fmtDM(parseYmd(s.tanggal))} ${jam(s.jam_mulai)}`, row.id);
-      toast('Jadwal konsultasimu sudah tercatat ✓');
-      go('#/riwayat');
-    };
-  };
-
   V.obat = function () {
     topbar({ title: 'Konfirmasi pesanan' }); tabbar('home');
-    const bookings = myRows('Booking').sort(byNewest).filter((b) => isPsikiater(proBy(b.profesional_id)));
+    const bookings = myRows('Booking').sort(byNewest).filter((b) => b.status === 'Terjadwal' && isPsikiater(proBy(b.profesional_id)));
     if (!bookings.length) {
       render(`<h1 class="h-lg">Obat dari dokter, langsung ke rumahmu.</h1>
         <p class="sub">Pemesanan obat hanya tersedia setelah kamu berkonsultasi dengan psikiater. Instruksi obat diteruskan langsung oleh dokter — kamu tidak perlu mengunggah resep.</p>
@@ -892,19 +860,21 @@
   V.riwayat = function () {
     topbar({ title: 'Riwayat', action: '' }); tabbar('riwayat');
     const today = ymd();
-    const up = myRows('Booking').filter((b) => b.tanggal >= today && b.status !== 'Dibatalkan').sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam))[0];
+    expireLocal();
+    const up = myRows('Booking').filter((b) => b.tanggal >= today && (b.status === 'Terjadwal' || b.status === 'Menunggu pembayaran')).sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam))[0];
+    const unpaid = up && up.status === 'Menunggu pembayaran';
     const acts = myRows('Aktivitas').sort(byNewest);
     const groups = {};
     acts.forEach((a) => { const d = new Date(a.created_at); const k = isNaN(d) ? 'Lainnya' : ymd(d); (groups[k] = groups[k] || []).push(a); });
     const ICON = { mood: 'smile', jurnal: 'notebook', konsul: 'video', obat: 'pill', edukasi: 'book', meditasi: 'lotus', komunitas: 'users' };
-    const link = (a) => a.tipe === 'mood' ? '#/insight' : a.tipe === 'jurnal' ? '#/jurnal' : a.tipe === 'obat' ? '#/lacak/' + a.ref : a.tipe === 'edukasi' ? '#/artikel/' + a.ref : a.tipe === 'konsul' ? '#/chat/' + a.ref : a.tipe === 'meditasi' ? '#/meditasi' : '#/komunitas';
+    const link = (a) => a.tipe === 'mood' ? '#/insight' : a.tipe === 'jurnal' ? '#/jurnal' : a.tipe === 'obat' ? '#/lacak/' + a.ref : a.tipe === 'edukasi' ? '#/artikel/' + a.ref : a.tipe === 'konsul' ? bookingLink(myRows('Booking').find((b) => b.id === a.ref)) : a.tipe === 'meditasi' ? '#/meditasi' : '#/komunitas';
     const upPro = up && proBy(up.profesional_id);
     render(`<h1 class="h-xl">Setiap langkahmu berarti.</h1>
       <p class="sub">Catatan perjalanan merawat diri, dalam satu tempat.</p>
-      ${up ? `<a class="card blue" style="display:block" href="#/chat/${esc(up.id)}"><div class="eyebrow">Jadwal mendatang · ${esc(up.mode)}</div><div style="font-size:19px;font-weight:700;margin:6px 0">${esc(upPro ? upPro.nama : '-')}</div>
+      ${up ? `<a class="card ${unpaid ? 'warn-card' : 'blue'}" style="display:block" href="${bookingLink(up)}"><div class="eyebrow">${unpaid ? 'Menunggu pembayaran' : 'Jadwal mendatang'} · ${esc(up.mode)}</div><div style="font-size:19px;font-weight:700;margin:6px 0">${esc(upPro ? upPro.nama : '-')}</div>
         <div style="font-size:13px;opacity:.9">${esc(fmtLong(parseYmd(up.tanggal)))} · ${esc(String(up.jam).split('-').map(jam).join('–'))} WIB</div>
-        <div style="font-size:12px;opacity:.85;margin-top:6px">${up.mode === 'offline' ? esc(upPro ? upPro.lokasi_offline : '') : 'Konsultasi lewat ruang chat privat dengan dokter.'}</div>
-        <span class="btn white mt">${up.mode === 'offline' ? 'Lihat detail &amp; chat dokter →' : 'Masuk ruang chat →'}</span></a>` :
+        <div style="font-size:12px;opacity:.85;margin-top:6px">${unpaid ? `Bayar ${rupiah(up.biaya)} sebelum ${hm(new Date(up.bayar_batas))} WIB, atau jadwal dilepas.` : up.mode === 'offline' ? esc(upPro ? (upPro.klinik || upPro.lokasi_offline) : '') : 'Chat & telepon dengan dokter lewat ruang konsultasi.'}</div>
+        <span class="btn white mt">${unpaid ? 'Selesaikan pembayaran →' : up.mode === 'offline' ? 'Lihat detail &amp; chat dokter →' : 'Masuk ruang konsultasi →'}</span></a>` :
         `<div class="card soft"><div style="font-weight:600">Belum ada jadwal konsultasi.</div><a class="link" href="#/konsul/online" style="font-size:13px">Cari jadwal profesional →</a></div>`}
       <h2 class="h-md">Aktivitas sebelumnya</h2>
       ${acts.length ? Object.keys(groups).map((k) => `<div class="eyebrow muted" style="margin:18px 0 10px">${k === 'Lainnya' ? k : esc(parseYmd(k).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }))}</div>
@@ -1041,6 +1011,7 @@
     el.innerHTML = `<button class="back" aria-label="Kembali">${ic('back')}</button>
       <div class="chat-ava">${esc(initials(o.otherName.replace(/^dr\.?\s*/i, '')))}${si.state === 'berlangsung' ? '<i></i>' : ''}</div>
       <div class="grow"><div class="cn">${esc(o.otherName)}</div><div class="cs">${status} · ${esc(o.otherRole)}</div></div>
+      ${o.call ? `<button class="act" id="vcall" aria-label="Panggilan video">${ic('video')}</button><button class="act" id="acall" aria-label="Panggilan suara">${ic('phone')}</button>` : ''}
       <button class="act" id="info" aria-label="Informasi konsultasi">${ic('info')}</button>`;
     $('.back', el).onclick = () => back(o.fallback);
     const v = render(`<div class="lock-note">${ic('lock')}<span>Konsultasi berlangsung secara privat, aman, dan tanpa menghakimi.</span></div>
@@ -1083,6 +1054,19 @@
         <button class="btn" data-close>Kembali ke percakapan</button>`);
       return s;
     };
+    // kirim pesan teks (dipakai juga untuk catatan panggilan)
+    const sendText = async (t) => {
+      const row = { id: uid('C'), booking_id: o.booking.id, user_id: o.booking.user_id, profesional_id: o.booking.profesional_id, pengirim: o.me, pesan: t, created_at: nowIso(), _pending: !!API };
+      o.add(row); draw();
+      try { if (API) await apiPost(Object.assign({ action: 'append', sheet: 'Chat', row: Object.assign({}, row, { _pending: undefined }) }, o.dok || {})); row._pending = false; }
+      catch (err) { row._pending = false; row._fail = true; }
+      o.onSent && o.onSent(row); draw();
+    };
+    if (o.call) ['acall', 'vcall'].forEach((idb) => {
+      const btn = $('#' + idb); if (!btn) return;
+      btn.onclick = () => startCall({ name: o.otherName, role: o.otherRole, video: idb === 'vcall',
+        onEnd: (txt) => sendText(`📞 ${idb === 'vcall' ? 'Panggilan video' : 'Panggilan suara'} ${txt}`) });
+    });
     if (!composer) return draw;
 
     const inp = $('#ci', composer), dr = $('#draft', composer), fi = $('#file', composer);
@@ -1156,11 +1140,12 @@
       try { const j = await apiGet({ action: 'chat', booking_id: bookingId }); b = j.data.booking; S.data.Booking.push(b); mergeMsgs(S.data.Chat, j.data.messages); persist(); } catch (e) { /* lanjut */ }
     }
     if (!b) { toast('Jadwal konsultasi tidak ditemukan.'); return go('#/riwayat'); }
+    if (b.status === 'Menunggu pembayaran' || BATAL.indexOf(b.status) >= 0) return go('#/bayar/' + b.id);
     const p = proBy(b.profesional_id) || { nama: 'Dokter', peran: '' };
     tabbar('home');
     const msgs = () => S.data.Chat.filter((m) => m.booking_id === b.id);
     const draw = chatRoom({
-      booking: b, me: 'pasien', otherName: p.nama, otherRole: p.peran, lokasi: p.lokasi_offline, fallback: '#/riwayat',
+      booking: b, me: 'pasien', otherName: p.nama, otherRole: p.peran, lokasi: [p.klinik, p.alamat_klinik].filter(Boolean).join(' · ') || p.lokasi_offline, fallback: '#/riwayat', call: b.mode === 'online',
       emptyText: 'Belum ada pesan. Sapa dokter dan ceritakan apa yang ingin kamu bahas.',
       messages: msgs,
       add: (row) => { S.data.Chat.push(row); },
@@ -1179,6 +1164,379 @@
     });
     if (API) apiGet({ action: 'chat', booking_id: b.id }).then((j) => { mergeMsgs(S.data.Chat, j.data.messages); persist(); if ($('#msgs')) draw(); }).catch(() => {});
   };
+
+  /* =================== Konsultasi: tarif, kuota, lokasi =================== */
+  const TARIF = { online: { harga: 25000, durasi: 30 }, offline: { harga: 180000, durasi: 50 } };
+  const GRATIS_PERCOBAAN = 3, GRATIS_BULANAN = 1, BATAS_BAYAR_MENIT = 60;
+  const DEFAULT_POS = { lat: -6.2886, lng: 106.7179, label: 'Tangerang Selatan', source: 'default' };
+  const BATAL = ['Dibatalkan', 'Kedaluwarsa'];
+  const addMin = (hhmm, m) => { const [h, mm] = String(hhmm).split(':').map(Number); const t = h * 60 + mm + m; return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
+  const monthKey = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+  const layananOf = (p) => String((p && p.layanan) || 'online');
+
+  function kuota() {
+    const mine = myRows('Booking').filter((b) => b.mode === 'online' && BATAL.indexOf(b.status) < 0);
+    const now = monthKey(new Date());
+    return {
+      percobaan: Math.max(0, GRATIS_PERCOBAAN - mine.filter((b) => b.gratis === 'percobaan').length),
+      bulanan: Math.max(0, GRATIS_BULANAN - mine.filter((b) => b.gratis === 'bulanan' && monthKey(b.created_at) === now).length)
+    };
+  }
+  // Pesanan lewat batas bayar → Kedaluwarsa, slot dilepas (server juga melakukan hal yang sama)
+  function expireLocal() {
+    let changed = false;
+    myRows('Booking').forEach((b) => {
+      if (b.status === 'Menunggu pembayaran' && b.bayar_batas && new Date(b.bayar_batas) < new Date()) {
+        b.status = 'Kedaluwarsa'; changed = true;
+        const j = S.data.Jadwal.find((x) => x.id === b.jadwal_id); if (j) j.status = 'tersedia';
+      }
+    });
+    if (changed) persist();
+  }
+  const bookingLink = (b) => (!b ? '#/riwayat' : b.status === 'Terjadwal' ? '#/chat/' + b.id : '#/bayar/' + b.id);
+
+  function jarakKm(a, b) {
+    const R = 6371, rad = (x) => (x * Math.PI) / 180;
+    const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  const fmtKm = (km) => (km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1).replace('.', ',') + ' km');
+  const proPos = (p) => (p && p.lat && p.lng ? { lat: Number(p.lat), lng: Number(p.lng) } : null);
+  const mapsUrl = (p) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat + ',' + p.lng)}`;
+  function ambilLokasi() {
+    return new Promise((ok) => {
+      if (!navigator.geolocation) return ok(Object.assign({ err: 'Perangkat tidak mendukung GPS.' }, DEFAULT_POS));
+      navigator.geolocation.getCurrentPosition(
+        (p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy), source: 'gps' }),
+        (e) => ok(Object.assign({ err: e.code === 1 ? 'Izin lokasi ditolak.' : 'Lokasi tidak bisa didapat.' }, DEFAULT_POS)),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 });
+    });
+  }
+
+  /* ---------- Halaman Konsultasi (online / offline) ---------- */
+  V.konsul = function (mode) {
+    mode = mode === 'offline' ? 'offline' : 'online';
+    expireLocal();
+    topbar({ title: 'Konsultasi ' + mode }); tabbar('home');
+    const head = `<h1 class="h-lg">Bantuan yang tepat, di waktu yang kamu butuhkan.</h1>
+      <div class="seg"><button data-m="online" class="${mode === 'online' ? 'on' : ''}">Online</button><button data-m="offline" class="${mode === 'offline' ? 'on' : ''}">Offline</button></div>`;
+    if (mode === 'online') {
+      const k = kuota(); const gratis = k.percobaan + k.bulanan;
+      const v = render(`${head}
+        <div class="price-card mt"><div><div class="eyebrow">Konsultasi online</div><div class="pc-price">${rupiah(TARIF.online.harga)}<small>/sesi</small></div>
+          <div class="pc-feat">${ic('clock')}30 menit · ${ic('seno')}Chat · ${ic('phone')}Telepon</div></div><span class="icon-bubble">${ic('video')}</span></div>
+        <div class="quota ${gratis ? '' : 'empty-q'}">${ic('heart')}<div>${gratis
+          ? `<b>Kamu punya ${gratis} sesi gratis</b><span>${k.percobaan ? `${k.percobaan} dari ${GRATIS_PERCOBAAN} percobaan pengguna baru` : 'Percobaan pengguna baru sudah terpakai'} · ${k.bulanan ? '1 gratis bulan ini' : 'gratis bulan ini terpakai'}</span>`
+          : `<b>Sesi gratis bulan ini sudah terpakai</b><span>Sesi berikutnya ${rupiah(TARIF.online.harga)}. Kuota gratis baru tiap tanggal 1.</span>`}</div></div>
+        <h2 class="h-md">Profesional untukmu</h2>
+        <div class="stack">${pros().filter((p) => layananOf(p).includes('online')).map((p) => `<a class="pro" href="#/jadwal/${p.id}/online" style="display:block"><div class="row" style="align-items:flex-start"><span class="ava">${esc(initials(p.nama.replace(/^dr\.?\s*/i, '')))}</span>
+          <div class="grow"><div class="name">${esc(p.nama)}</div><div class="role">${esc(p.peran)}${p.pengalaman ? ' · ' + esc(p.pengalaman) + ' th' : ''}</div><div class="topic">${esc(p.topik)}</div></div></div>
+          <div class="foot"><span class="price">${gratis ? '<span class="free">Gratis</span>' : rupiah(TARIF.online.harga)}</span><span class="btn ghost sm">Pilih jadwal</span></div></a>`).join('')}</div>
+        <p class="small center mt">Privat, aman, dan tanpa menghakimi.</p>`);
+      v.querySelectorAll('.seg button').forEach((b) => (b.onclick = () => go('#/konsul/' + b.dataset.m)));
+      return;
+    }
+    // ---- OFFLINE: cari dokter/psikiater terdekat ----
+    const st = S.ui.konsulOff || (S.ui.konsulOff = { filter: 'Semua', pos: null });
+    const draw = () => {
+      const pos = st.pos || DEFAULT_POS;
+      let list = pros().filter((p) => layananOf(p).includes('offline') && proPos(p)).map((p) => ({ p, km: jarakKm(pos, proPos(p)) }));
+      if (st.filter !== 'Semua') list = list.filter((x) => (st.filter === 'Psikiater' ? /psikiater/i.test(x.p.peran) : !/psikiater/i.test(x.p.peran)));
+      list.sort((a, b) => a.km - b.km);
+      const v = render(`${head}
+        <div class="price-card mt"><div><div class="eyebrow">Konsultasi tatap muka</div><div class="pc-price">${rupiah(TARIF.offline.harga)}<small>/sesi</small></div>
+          <div class="pc-feat">${ic('clock')}50 menit · ${ic('hospital')}Di klinik terdekat</div></div><span class="icon-bubble">${ic('hospital')}</span></div>
+        <div class="loc-bar">${ic('pin')}<div class="grow">${st.pos && st.pos.source === 'gps'
+          ? `<b>Lokasimu terdeteksi</b><span>Akurasi ±${st.pos.acc} m · diurutkan dari yang terdekat</span>`
+          : `<b>${st.pos && st.pos.err ? esc(st.pos.err) : 'Cari yang terdekat darimu'}</b><span>Sementara diurutkan dari ${DEFAULT_POS.label}</span>`}</div>
+          <button class="btn sm" id="gps">${st.loading ? 'Mencari…' : st.pos && st.pos.source === 'gps' ? 'Perbarui' : 'Pakai GPS'}</button></div>
+        <div class="chips-row">${['Semua', 'Psikolog', 'Psikiater'].map((f) => `<button class="fchip ${st.filter === f ? 'on' : ''}" data-f="${f}">${f}</button>`).join('')}</div>
+        <div class="stack mt-s">${list.length ? list.map(({ p, km }) => `<a class="pro" href="#/jadwal/${p.id}/offline" style="display:block">
+          <div class="row" style="align-items:flex-start"><span class="ava">${esc(initials(p.nama.replace(/^dr\.?\s*/i, '')))}</span>
+          <div class="grow"><div class="row between" style="gap:8px"><div class="name">${esc(p.nama)}</div><span class="dist">${fmtKm(km)}</span></div>
+          <div class="role">${esc(p.peran)}${p.pengalaman ? ' · ' + esc(p.pengalaman) + ' th pengalaman' : ''}</div>
+          <div class="topic">${ic('pin')}${esc(p.klinik)} · ${esc(p.kota)}</div></div></div>
+          <div class="foot"><span class="price">${rupiah(TARIF.offline.harga)}</span><span class="btn ghost sm">Lihat jadwal</span></div></a>`).join('') : '<div class="empty">Belum ada profesional di kategori ini.</div>'}</div>
+        <p class="small center mt">Data dokter & klinik pada prototipe ini adalah contoh (dummy).</p>`);
+      v.querySelectorAll('.seg button').forEach((b) => (b.onclick = () => go('#/konsul/' + b.dataset.m)));
+      v.querySelectorAll('.fchip').forEach((b) => (b.onclick = () => { st.filter = b.dataset.f; draw(); }));
+      $('#gps', v).onclick = async () => { st.loading = true; draw(); st.pos = await ambilLokasi(); st.loading = false; if (st.pos.err) toast(st.pos.err + ' Memakai lokasi perkiraan.'); if (location.hash === '#/konsul/offline') draw(); };
+    };
+    draw();
+    // kalau izin lokasi sudah pernah diberikan, langsung pakai GPS
+    if (!st.pos && navigator.permissions) navigator.permissions.query({ name: 'geolocation' }).then((r) => { if (r.state === 'granted') $('#gps') && $('#gps').click(); }).catch(() => {});
+  };
+
+  /* ---------- Pilih jadwal ---------- */
+  V.jadwal = function (proId, mode) {
+    mode = mode === 'offline' ? 'offline' : 'online';
+    expireLocal();
+    const p = proBy(proId);
+    if (!p) return go('#/konsul/' + mode);
+    topbar({ title: 'Pilih jadwal', fallback: '#/konsul/' + mode }); tabbar('home');
+    const today = ymd();
+    const slots = S.data.Jadwal.filter((j) => j.profesional_id === p.id && String(j.status).toLowerCase() === 'tersedia' && j.tanggal > today && String(j.mode).toLowerCase().includes(mode))
+      .sort((a, b) => (a.tanggal + a.jam_mulai).localeCompare(b.tanggal + b.jam_mulai));
+    const days = [...new Set(slots.map((s) => s.tanggal))].slice(0, 10);
+    let day = days[0], sel = null;
+    const k = kuota();
+    const gratis = mode === 'online' ? (k.percobaan ? 'percobaan' : k.bulanan ? 'bulanan' : '') : '';
+    const pos = (S.ui.konsulOff && S.ui.konsulOff.pos) || DEFAULT_POS;
+    const v = render(`<div class="card row" style="align-items:flex-start"><span class="ava lg">${esc(initials(p.nama.replace(/^dr\.?\s*/i, '')))}</span>
+        <div class="grow"><div style="font-weight:700;font-size:16px">${esc(p.nama)}</div><div class="small" style="color:var(--primary);margin:3px 0">${esc(p.peran)} · sesi ${TARIF[mode].durasi} menit</div>
+        <div class="small">${mode === 'offline' ? `${ic('pin')} ${esc(p.klinik)} · ${proPos(p) ? fmtKm(jarakKm(pos, proPos(p))) : ''}` : 'Online · chat & telepon'}</div></div></div>
+      <h2 class="h-md">Jadwal tersedia</h2>
+      ${days.length ? `<div class="day-scroll">${days.map((d) => { const dt = parseYmd(d); return `<button class="dchip" data-d="${d}"><small>${dt.toLocaleDateString('id-ID', { weekday: 'short' })}</small><b>${dt.getDate()}</b><small>${dt.toLocaleDateString('id-ID', { month: 'short' })}</small></button>`; }).join('')}</div>
+        <div class="time-grid" id="tg"></div>` : '<div class="empty">Belum ada jadwal tersedia. Coba profesional lain atau cek lagi nanti.</div>'}
+      <div class="sum-card mt"><div class="row between"><span>Biaya konsultasi</span><b>${gratis ? `<s>${rupiah(TARIF[mode].harga)}</s> <span class="free">Gratis</span>` : rupiah(TARIF[mode].harga)}</b></div>
+        ${gratis ? `<div class="small mt-s">${gratis === 'percobaan' ? `Memakai 1 dari ${k.percobaan} sisa sesi percobaan pengguna baru.` : 'Memakai sesi gratis bulan ini.'}</div>` : `<div class="small mt-s">${mode === 'offline' ? 'Bayar lewat QRIS atau Virtual Account setelah memilih jadwal. Batas bayar 1 jam.' : 'Kuota gratismu sudah terpakai. Bayar lewat QRIS atau Virtual Account.'}</div>`}</div>
+      <button class="btn mt" id="ok" disabled>Oke, pilih jadwal</button>`);
+    const drawTimes = () => {
+      v.querySelectorAll('.dchip').forEach((b) => b.classList.toggle('on', b.dataset.d === day));
+      const tg = $('#tg', v); if (!tg) return;
+      tg.innerHTML = slots.filter((s) => s.tanggal === day).map((s) => `<button class="tchip ${s.id === sel ? 'on' : ''}" data-id="${s.id}">${jam(s.jam_mulai)}<small>–${jam(mode === 'online' ? addMin(s.jam_mulai, 30) : s.jam_selesai)}</small></button>`).join('');
+      tg.querySelectorAll('.tchip').forEach((b) => (b.onclick = () => { sel = b.dataset.id; drawTimes(); $('#ok', v).disabled = false; }));
+    };
+    v.querySelectorAll('.dchip').forEach((b) => (b.onclick = () => { day = b.dataset.d; sel = null; $('#ok', v).disabled = true; drawTimes(); }));
+    drawTimes();
+    $('#ok', v).onclick = async () => {
+      const s = S.data.Jadwal.find((j) => j.id === sel); if (!s) return;
+      const btn = $('#ok', v); btn.disabled = true; btn.textContent = 'Memproses…';
+      let row = { id: uid('B'), user_id: S.user.user_id, profesional_id: p.id, jadwal_id: s.id, mode, created_at: nowIso() };
+      try {
+        if (API) {
+          const j = await apiPost({ action: 'append', sheet: 'Booking', row });
+          row = j.data;
+        } else {
+          Object.assign(row, { tanggal: s.tanggal, durasi: String(TARIF[mode].durasi), jam: `${s.jam_mulai}-${mode === 'online' ? addMin(s.jam_mulai, 30) : s.jam_selesai}`, gratis,
+            biaya: String(gratis ? 0 : TARIF[mode].harga), status: gratis ? 'Terjadwal' : 'Menunggu pembayaran',
+            bayar_batas: gratis ? '' : new Date(Date.now() + BATAS_BAYAR_MENIT * 60e3).toISOString() });
+        }
+      } catch (err) {
+        toast(err.message || 'Gagal memesan jadwal.');
+        if (/diambil/.test(err.message || '')) { s.status = 'dipesan'; persist(); }
+        return V.jadwal(proId, mode);
+      }
+      S.data.Booking.push(row); s.status = 'dipesan'; persist();
+      logActivity('konsul', 'Konsultasi ' + mode, `${p.nama} · ${fmtDM(parseYmd(row.tanggal))} ${jam(s.jam_mulai)}${row.gratis ? ' · gratis' : ''}`, row.id);
+      if (row.status === 'Terjadwal') { toast('Jadwal gratis berhasil dipesan ✓'); go('#/chat/' + row.id); }
+      else go('#/bayar/' + row.id);
+    };
+  };
+
+  /* ---------- Profil dokter + pembayaran (QRIS / VA dummy) ---------- */
+  const BANKS = [['BCA', '39358'], ['BNI', '98820'], ['BRI', '12610'], ['Mandiri', '89022']];
+  const vaNumber = (bookingId, kode) => { let h = 0; for (const c of bookingId) h = (h * 31 + c.charCodeAt(0)) >>> 0; return kode + String(h).padStart(10, '0').slice(-10) + ''; };
+  function fakeQR(seed) {
+    // Pola mirip QR dari hash kode pesanan — DUMMY, tidak bisa dipindai untuk membayar
+    const N = 29; let h = 2166136261;
+    const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; };
+    for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    let cells = '';
+    const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#16264A"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#16264A"/>`;
+    const inFinder = (x, y) => (x < 8 && y < 8) || (x > N - 9 && y < 8) || (x < 8 && y > N - 9);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!inFinder(x, y) && rnd() > 0.52) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+    return `<svg viewBox="-2 -2 ${N + 4} ${N + 4}" class="qr" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${N + 4}" height="${N + 4}" fill="#fff"/><g fill="#16264A">${cells}</g>${finder(0, 0)}${finder(N - 7, 0)}${finder(0, N - 7)}</svg>`;
+  }
+  const readImage = (file) => new Promise((ok, no) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => { ok({ w: img.naturalWidth, h: img.naturalHeight, url }); };
+    img.onerror = () => no(new Error('File gambar tidak bisa dibaca.'));
+    img.src = url;
+  });
+
+  V.bayar = function (id) {
+    expireLocal();
+    const b = myRows('Booking').find((x) => x.id === id);
+    if (!b) { toast('Pesanan tidak ditemukan.'); return go('#/riwayat'); }
+    const p = proBy(b.profesional_id) || { nama: 'Dokter', peran: '' };
+    topbar({ title: b.status === 'Menunggu pembayaran' ? 'Pembayaran' : 'Detail pesanan', fallback: '#/riwayat' }); tabbar('home');
+    const si = sesiInfo(b);
+    const pos = (S.ui.konsulOff && S.ui.konsulOff.pos) || DEFAULT_POS;
+    const profile = `<div class="prof">
+        <span class="ava xl">${esc(initials(p.nama.replace(/^dr\.?\s*/i, '')))}</span>
+        <h1>${esc(p.nama)}</h1><div class="prof-role">${esc(p.peran)}</div>
+        <div class="prof-badges">${p.pengalaman ? `<span>${ic('shield')}${esc(p.pengalaman)} th pengalaman</span>` : ''}${p.str ? `<span>${ic('file')}${esc(p.str)}</span>` : ''}</div>
+        ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
+        ${p.topik ? `<div class="prof-topics">${String(p.topik).split('·').map((t) => `<span>${esc(t.trim())}</span>`).join('')}</div>` : ''}
+      </div>
+      ${b.mode === 'offline' && proPos(p) ? `<div class="card mt-s row" style="align-items:flex-start">${ic('hospital')}<div class="grow"><div style="font-weight:600">${esc(p.klinik)}</div><div class="small">${esc(p.alamat_klinik)}, ${esc(p.kota)} · ${fmtKm(jarakKm(pos, proPos(p)))}</div>
+        <a class="link" style="font-size:13px" target="_blank" rel="noopener" href="${mapsUrl(p)}">Buka di Google Maps →</a></div></div>` : ''}
+      <div class="sum-card mt-s">
+        <div class="eyebrow">Ringkasan pesanan · #${esc(b.id)}</div>
+        <div class="kv2"><span>Jadwal</span><b>${esc(si.label)}</b></div>
+        <div class="kv2"><span>Layanan</span><b>Konsultasi ${esc(b.mode)} · ${esc(b.durasi || TARIF[b.mode].durasi)} menit</b></div>
+        <div class="kv2 total"><span>Total</span><b>${Number(b.biaya) ? rupiah(b.biaya) : 'Gratis'}</b></div>
+      </div>`;
+
+    if (b.status === 'Terjadwal') {
+      render(`<div class="paid-banner">${ic('check')}<div><b>${Number(b.biaya) ? 'Pembayaran berhasil' : 'Jadwal terkonfirmasi'}</b><span>${Number(b.biaya) ? 'Bukti pembayaran sudah terverifikasi.' : 'Sesi gratis dipakai.'}</span></div></div>
+        ${profile}
+        ${b.mode === 'offline' ? `<div class="note mt-s">${ic('info')}<div>Tunjukkan kode <b>#${esc(b.id)}</b> ke resepsionis ${esc(p.klinik || 'klinik')} dan datang 10 menit sebelum jadwal.</div></div>` : ''}
+        <a class="btn mt" href="#/chat/${esc(b.id)}">${b.mode === 'online' ? 'Masuk ruang konsultasi' : 'Chat dengan dokter'}</a>
+        <a class="btn ghost" href="#/riwayat">Lihat di Riwayat</a>`);
+      return;
+    }
+    if (b.status !== 'Menunggu pembayaran') {
+      render(`<div class="paid-banner fail">${ic('clock')}<div><b>${b.status === 'Kedaluwarsa' ? 'Waktu pembayaran habis' : 'Pesanan dibatalkan'}</b><span>Jadwal sudah dilepas untuk pasien lain.</span></div></div>
+        ${profile}<a class="btn mt" href="#/jadwal/${esc(p.id)}/${esc(b.mode)}">Pilih jadwal lagi</a>`);
+      return;
+    }
+
+    const st = { tab: 'qris', bank: 'BCA', file: null, img: null };
+    const v = render(`${profile}
+      <div class="pay-timer" id="timer">${ic('clock')}<span>Selesaikan pembayaran dalam <b id="cd">--:--</b></span></div>
+      <h2 class="h-md">Metode pembayaran</h2>
+      <div class="seg"><button data-t="qris" class="on">QRIS</button><button data-t="va">Virtual Account</button></div>
+      <div id="pay" class="mt-s"></div>
+      <h2 class="h-md">Bukti pembayaran</h2>
+      <label class="drop" id="drop"><input type="file" id="bf" accept="image/png,image/jpeg,image/webp" hidden>
+        <div id="dropin">${ic('image')}<b>Unggah bukti pembayaran</b><span>Foto/screenshot JPG atau PNG · maks 5 MB<br>Pastikan nominal & waktu transaksi terlihat jelas</span></div></label>
+      <button class="btn mt" id="kirim" disabled>Kirim &amp; verifikasi</button>
+      <button class="btn ghost" id="batal">Batalkan pesanan</button>
+      <p class="small center mt">Prototipe: QRIS & VA di atas adalah <b>dummy</b> — jangan transfer uang sungguhan.</p>`);
+    const drawPay = () => {
+      v.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x.dataset.t === st.tab));
+      const amount = rupiah(b.biaya);
+      if (st.tab === 'qris') {
+        $('#pay', v).innerHTML = `<div class="qris-card"><div class="qris-top"><b>QRIS</b><span>DUMMY</span></div>
+          <div class="qris-m">SEHATIN GROUP</div><div class="small">NMID: ID10DUMMY${esc(b.id.slice(-6))}</div>${fakeQR(b.id)}
+          <div class="qris-amt">${amount}</div><div class="small">Pindai dengan aplikasi e-wallet / m-banking (simulasi)</div></div>`;
+      } else {
+        const kode = BANKS.find((x) => x[0] === st.bank)[1]; const no = vaNumber(b.id, kode);
+        $('#pay', v).innerHTML = `<div class="chips-row">${BANKS.map(([n]) => `<button class="fchip ${st.bank === n ? 'on' : ''}" data-bank="${n}">${n}</button>`).join('')}</div>
+          <div class="va-card"><div class="small">Nomor Virtual Account ${esc(st.bank)} (dummy)</div><div class="va-no">${no.replace(/(\d{4})(?=\d)/g, '$1 ')}</div>
+          <button class="btn ghost sm" id="copy">${ic('file')} Salin nomor</button>
+          <div class="kv2 total" style="margin-top:14px"><span>Total transfer</span><b>${amount}</b></div>
+          <ol class="steps"><li>Buka m-banking ${esc(st.bank)} → Transfer → Virtual Account.</li><li>Masukkan nomor VA di atas, cek nama <b>SEHATIN GROUP</b>.</li><li>Bayar sesuai total, lalu screenshot bukti transfer.</li></ol></div>`;
+        $('#pay', v).querySelectorAll('[data-bank]').forEach((x) => (x.onclick = () => { st.bank = x.dataset.bank; drawPay(); }));
+        $('#copy', v).onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(no) : Promise.reject()).then(() => toast('Nomor VA disalin'), () => toast(no)); };
+      }
+    };
+    v.querySelectorAll('[data-t]').forEach((x) => (x.onclick = () => { st.tab = x.dataset.t; drawPay(); }));
+    drawPay();
+
+    // hitung mundur batas bayar
+    const tick = () => {
+      const left = new Date(b.bayar_batas) - Date.now();
+      if (left <= 0) { clearInterval(timer); expireLocal(); toast('Waktu pembayaran habis. Jadwal dilepas.'); return V.bayar(id); }
+      $('#cd', v).textContent = `${pad(Math.floor(left / 60000))}:${pad(Math.floor(left / 1000) % 60)}`;
+      $('#timer', v).classList.toggle('warn', left < 5 * 60e3);
+    };
+    const timer = setInterval(() => { if (!document.body.contains(v) || !$('#cd', v)) return clearInterval(timer); tick(); }, 1000);
+    tick();
+    S.ui.cleanup = () => clearInterval(timer);
+
+    const bf = $('#bf', v);
+    bf.onchange = async () => {
+      const f = bf.files[0]; if (!f) return;
+      const reset = (msg) => { st.file = null; bf.value = ''; $('#kirim', v).disabled = true; toast(msg); };
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return reset('Bukti pembayaran harus berupa gambar JPG atau PNG.');
+      if (f.size > 5 * 1024 * 1024) return reset('Ukuran gambar maksimal 5 MB.');
+      try { st.img = await readImage(f); } catch (e) { return reset(e.message); }
+      st.file = f;
+      $('#dropin', v).innerHTML = `<img src="${st.img.url}" alt="Pratinjau bukti"><b>${esc(f.name)}</b><span>${fileSize(f.size)} · ${st.img.w}×${st.img.h}px · ketuk untuk ganti</span>`;
+      $('#drop', v).classList.add('has');
+      $('#kirim', v).disabled = false;
+    };
+    $('#kirim', v).onclick = async () => {
+      if (!st.file) return;
+      const steps = ['Membaca bukti pembayaran', `Mencocokkan nominal ${rupiah(b.biaya)}`, 'Memeriksa rekening tujuan SEHATIN GROUP'];
+      const sh = openSheet(`<h3>Memverifikasi pembayaran…</h3><ul class="verify">${steps.map((s, i) => `<li data-i="${i}"><i></i>${esc(s)}</li>`).join('')}</ul><div id="vres"></div>`);
+      sh.el.onclick = null; // jangan tertutup saat diproses
+      const mark = (i, cls) => { const li = sh.el.querySelector(`[data-i="${i}"]`); if (li) li.className = cls; };
+      const fail = (msg) => {
+        sh.el.querySelectorAll('li:not(.done)').forEach((li) => { li.className = 'skip'; });
+        $('#vres', sh.el).innerHTML = `<div class="note warn mt">${ic('info')}<div><b>Verifikasi gagal.</b><br>${esc(msg)}</div></div><button class="btn mt" id="vclose">Unggah ulang</button>`;
+        $('#vclose', sh.el).onclick = () => sh.close();
+      };
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      try {
+        mark(0, 'run'); await wait(900);
+        // cek kualitas gambar (dummy OCR): terlalu kecil = tidak terbaca
+        if (Math.min(st.img.w, st.img.h) < 300) { mark(0, 'bad'); return fail('Gambar terlalu kecil atau buram, nominal tidak terbaca. Unggah screenshot asli dengan resolusi lebih tinggi.'); }
+        mark(0, 'done'); mark(1, 'run');
+        const dataUrl = await readB64(st.file);
+        const hash = await sha(dataUrl);
+        if (!API && myRows('Booking').some((x) => x.bukti_hash === hash && x.id !== b.id)) { await wait(700); mark(1, 'bad'); return fail('Bukti pembayaran ini sudah pernah dipakai untuk pesanan lain.'); }
+        const metode = st.tab === 'qris' ? 'QRIS' : 'VA ' + st.bank;
+        let patchRow;
+        if (API) {
+          const [j] = await Promise.all([apiPost({ action: 'bukti', booking_id: b.id, tipe: st.file.type, data: dataUrl.split(',')[1], hash, metode }), wait(900)]);
+          patchRow = j.data;
+        } else {
+          await wait(900);
+          if (new Date(b.bayar_batas) < new Date()) throw new Error('Waktu pembayaran habis. Jadwal sudah dilepas — silakan pilih jadwal lagi.');
+          patchRow = { status: 'Terjadwal', metode_bayar: metode, bukti_hash: hash, dibayar_at: nowIso() };
+        }
+        mark(1, 'done'); mark(2, 'run'); await wait(800); mark(2, 'done');
+        Object.assign(b, patchRow); persist();
+        logActivity('konsul', 'Pembayaran berhasil', `${p.nama} · ${rupiah(b.biaya)} · ${metode}`, b.id);
+        $('#vres', sh.el).innerHTML = `<div class="paid-banner mt">${ic('check')}<div><b>Pembayaran terverifikasi</b><span>Jadwalmu sudah terkonfirmasi.</span></div></div><button class="btn mt" id="vok">Lihat pesanan</button>`;
+        $('#vok', sh.el).onclick = () => { sh.close(); V.bayar(id); };
+      } catch (err) {
+        sh.el.querySelectorAll('li.run').forEach((li) => { li.className = 'bad'; });
+        fail(err.message || 'Terjadi kesalahan, coba lagi.');
+        if (/habis|dibatalkan|lunas/i.test(err.message || '')) { expireLocal(); $('#vclose', sh.el).textContent = 'Tutup'; $('#vclose', sh.el).onclick = () => { sh.close(); V.bayar(id); }; }
+      }
+    };
+    $('#batal', v).onclick = () => {
+      const sh = openSheet(`<h3>Batalkan pesanan?</h3><p class="small" style="font-size:13.5px;margin-bottom:18px">Jadwal ${esc(si.label)} akan dilepas untuk pasien lain.</p>
+        <button class="btn pill" id="yes">Ya, batalkan</button><button class="btn ghost" data-close>Kembali</button>`);
+      $('#yes', sh.el).onclick = async () => {
+        try { if (API) await apiPost({ action: 'batal', booking_id: b.id }); } catch (e) { toast(e.message); return; }
+        b.status = 'Dibatalkan'; const j = S.data.Jadwal.find((x) => x.id === b.jadwal_id); if (j) j.status = 'tersedia'; persist();
+        sh.close(); toast('Pesanan dibatalkan.'); V.bayar(id);
+      };
+    };
+  };
+
+  /* ---------- Panggilan (tampilan seperti WA, hanya sampai berdering) ---------- */
+  function startCall(o) {
+    const el = document.createElement('div');
+    el.className = 'call';
+    el.innerHTML = `<div class="call-top">${ic('lock')}<span>Panggilan privat Sehatin</span></div>
+      <div class="call-mid"><div class="call-ava"><i></i><i></i><span>${esc(initials(o.name.replace(/^dr\.?\s*/i, '')))}</span></div>
+        <h2>${esc(o.name)}</h2><div class="call-st" id="cst">Memanggil…</div><div class="call-kind"><span id="ckind">${o.video ? 'Panggilan video' : 'Panggilan suara'}</span> · ${esc(o.role)}</div></div>
+      <div class="call-btns">
+        <button data-k="spk" class="on" aria-label="Speaker">${ic('speaker')}<small>Speaker</small></button>
+        <button data-k="vid" class="${o.video ? 'on' : ''}" aria-label="Video">${ic('video')}<small>Video</small></button>
+        <button data-k="mic" aria-label="Bisukan">${ic('mic')}<small>Bisukan</small></button>
+        <button data-k="end" class="end" aria-label="Akhiri">${ic('phone')}<small>Akhiri</small></button></div>`;
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    // nada sambung (425 Hz, 1 detik bunyi / 4 detik jeda — seperti di Indonesia)
+    let ctx = null, gain = null, osc = null, sound = true;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      osc = ctx.createOscillator(); gain = ctx.createGain();
+      osc.frequency.value = 425; gain.gain.value = 0; osc.connect(gain).connect(ctx.destination); osc.start();
+    } catch (e) { ctx = null; }
+    let t = 0, done = false;
+    const beat = setInterval(() => {
+      t++;
+      if (t === 2) $('#cst', el).textContent = 'Berdering…';
+      if (ctx && t >= 2) { const on = sound && (t - 2) % 5 === 0; gain.gain.setTargetAtTime(on ? 0.12 : 0, ctx.currentTime, 0.02); if (on) setTimeout(() => gain && gain.gain.setTargetAtTime(0, ctx.currentTime, 0.02), 1000); }
+      if (t >= 32) finish('Tidak dijawab', 'tidak dijawab');
+    }, 1000);
+    function finish(label, logTxt) {
+      if (done) return; done = true; clearInterval(beat);
+      $('#cst', el).textContent = label;
+      try { osc && osc.stop(); ctx && ctx.close(); } catch (e) { /* abaikan */ }
+      if (logTxt && o.onEnd) o.onEnd(logTxt);
+      setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 250); }, 1100);
+    }
+    el.querySelectorAll('.call-btns button').forEach((b) => (b.onclick = () => {
+      const k = b.dataset.k;
+      if (k === 'end') return finish('Panggilan diakhiri', 'dibatalkan');
+      b.classList.toggle('on');
+      if (k === 'spk') { sound = b.classList.contains('on'); if (!sound && gain) gain.gain.setTargetAtTime(0, ctx.currentTime, 0.02); }
+      if (k === 'vid') $('#ckind', el).textContent = b.classList.contains('on') ? 'Panggilan video' : 'Panggilan suara';
+    }));
+    const prevCleanup = S.ui.cleanup;
+    S.ui.cleanup = () => { finish('', ''); prevCleanup && prevCleanup(); };
+  }
 
   /* ---------- Panel dokter (#/dokter) ---------- */
   const DOC_KEY = 'sehatin_dokter';
@@ -1230,10 +1588,11 @@
     catch (e) { if (docSess()) toast('Gagal memuat data. Periksa koneksi.'); return; }
     const p = proBy(sess.proId) || { nama: sess.nama || '' };
     const now = ymd();
+    list = list.filter((b) => ['Dibatalkan', 'Kedaluwarsa'].indexOf(b.status) < 0);
     const aktif = list.filter((b) => b.tanggal >= now).sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam));
     const lewat = list.filter((b) => b.tanggal < now).sort((a, b) => (b.tanggal + b.jam).localeCompare(a.tanggal + a.jam));
     const item = (b) => { const si = sesiInfo(b); const unread = b.pengirim_terakhir === 'pasien';
-      return `<a class="list-item" href="#/dokter/chat/${esc(b.id)}"><span class="icon-bubble">${ic(b.mode === 'offline' ? 'hospital' : 'video')}</span><div class="grow"><div class="t">${esc(b.nama_pasien)} ${unread ? '<span class="badge belum">Pesan baru</span>' : ''}</div>
+      return `<a class="list-item" href="#/dokter/chat/${esc(b.id)}"><span class="icon-bubble">${ic(b.mode === 'offline' ? 'hospital' : 'video')}</span><div class="grow"><div class="t">${esc(b.nama_pasien)} ${unread ? '<span class="badge belum">Pesan baru</span>' : ''}${b.status === 'Menunggu pembayaran' ? '<span class="badge selesai">Belum dibayar</span>' : ''}</div>
         <div class="s">${esc(fmtDM(si.start))} · ${esc(String(b.jam).split('-').map(jam).join('–'))} · ${esc(b.mode)}</div>${b.pesan_terakhir ? `<div class="s" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.pengirim_terakhir === 'dokter' ? 'Anda: ' : ''}${esc(b.pesan_terakhir)}</div>` : ''}</div><span class="chev">${ic('chev')}</span></a>`; };
     render(`<div class="eyebrow">${esc(p.nama)}</div><h1 class="h-lg">Pasien Anda</h1>
       <h2 class="h-md">Jadwal mendatang</h2><div class="stack">${aktif.length ? aktif.map(item).join('') : '<div class="empty">Belum ada jadwal.</div>'}</div>
@@ -1287,7 +1646,8 @@
     [/^\/riwayat$/, () => V.riwayat()],
     [/^\/insight$/, () => V.insight()],
     [/^\/profil$/, () => V.profil()],
-    [/^\/chat\/(.+)$/, (m) => V.chat(m[1])]
+    [/^\/chat\/(.+)$/, (m) => V.chat(m[1])],
+    [/^\/bayar\/(.+)$/, (m) => V.bayar(m[1])]
   ];
   const DOC_ROUTES = [
     [/^\/dokter$/, () => V.dokter()],

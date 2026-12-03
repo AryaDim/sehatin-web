@@ -64,6 +64,22 @@ git push -u origin main
 - **Lupa kata sandi** mengirim email dari akun Google pemilik Apps Script (kuota ±100 email/hari) berisi tautan `/#/reset/...` (berlaku 1 jam).
   Isi `SITE_URL` di `Code.gs` dengan alamat Netlify supaya tautannya selalu benar.
 
+## Konsultasi online & offline (v1.2)
+| | Online | Offline |
+|---|---|---|
+| Tarif | Rp25.000 / sesi | Rp180.000 / sesi |
+| Durasi | 30 menit | 50 menit |
+| Fitur | Chat + telepon/video (tampilan panggilan, sampai berdering) | Tatap muka di klinik, cari terdekat via GPS |
+| Gratis | 3x percobaan akun baru + 1x tiap bulan | – |
+
+- Tarif, durasi, kuota gratis, dan batas bayar diatur di bagian atas `Code.gs` (`HARGA_ONLINE`, `GRATIS_PERCOBAAN`, dst.) dan dihitung **di server**.
+- Alur offline: Konsultasi → Offline → **Pakai GPS** → pilih dokter → pilih jadwal → **Oke** → profil dokter + pembayaran
+  (**QRIS & VA dummy**) → unggah bukti → verifikasi otomatis (dummy) → lunas.
+- Pesanan yang belum dibayar dilepas otomatis setelah 1 jam (status `Kedaluwarsa`).
+- Verifikasi dummy menolak: gambar < 300 px (buram), bukan JPG/PNG, > 5 MB, bukti yang sama dipakai dua kali, atau waktu bayar habis.
+- Bukti bayar tersimpan di Google Drive folder *SEHATIN Bukti Pembayaran* (privat).
+- Data 8 dokter/psikolog offline di Tangerang & Tangerang Selatan adalah **fiktif** (tab Profesional, kolom `lat`/`lng` untuk jarak).
+
 ## Ruang chat konsultasi
 - **Pasien:** Riwayat → kartu *Jadwal mendatang* → **Masuk ruang chat**. Ada emoji 😊, lampiran 📎 (PDF/JPG/PNG maks 5 MB), dan ⓘ informasi konsultasi.
 - Lampiran disimpan **privat** di Google Drive folder *SEHATIN Lampiran Chat* — hanya bisa dibuka pasien itu & dokter (lewat Apps Script, tidak ada link publik).
