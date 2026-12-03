@@ -67,8 +67,11 @@ git push -u origin main
 ## Ruang chat konsultasi
 - **Pasien:** Riwayat → kartu *Jadwal mendatang* → **Masuk ruang chat**. Ada emoji 😊, lampiran 📎 (PDF/JPG/PNG maks 5 MB), dan ⓘ informasi konsultasi.
 - Lampiran disimpan **privat** di Google Drive folder *SEHATIN Lampiran Chat* — hanya bisa dibuka pasien itu & dokter (lewat Apps Script, tidak ada link publik).
-- **Dokter:** buka `https://NAMA-WEB.netlify.app/#/dokter` → pilih dokter → PIN → pilih pasien → balas (bisa kirim lampiran juga).
-- PIN dokter: `const DOKTER_PIN = '2468';` di `Code.gs` — **ganti sebelum dipakai**.
+- **Dokter:** buka `/#/dokter` di alamat web → login pakai akun dokter → pilih pasien → balas (bisa kirim lampiran juga).
+  Tiap dokter **hanya melihat pasien & chat miliknya sendiri**.
+- Akun dokter dikelola di tab **Profesional** di spreadsheet (kolom `username`, `password`). Username = nama depan dokter.
+  Password **jangan** ditulis di repo/README ini — repo GitHub bersifat publik.
+- Kolom `password` & `sesi` tidak pernah dikirim ke web pasien. Kosongkan kolom `sesi` untuk memaksa semua perangkat dokter itu keluar.
 - Pesan baru dicek tiap ±4 detik. Status header: **Online** saat jam sesi berlangsung, selain itu *Terjadwal* / *Sesi selesai*.
 
 ## Catatan

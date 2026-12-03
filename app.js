@@ -155,8 +155,9 @@
   }
 
   // Tambahkan kredensial pasien otomatis (kecuali permintaan dokter yang pakai PIN)
-  const withAuth = (o) => (o.pin || !S.user || !S.token ? o : Object.assign({ user_id: S.user.user_id, token: S.token }, o));
+  const withAuth = (o) => (o.dok_token || !S.user || !S.token ? o : Object.assign({ user_id: S.user.user_id, token: S.token }, o));
   function checkAuth(j) {
+    if (!j.ok && j.error === 'AUTH_DOKTER') { try { sessionStorage.removeItem('sehatin_dokter'); localStorage.removeItem('sehatin_dokter'); } catch (e) { /* abaikan */ } toast('Sesi dokter berakhir, silakan masuk lagi.'); go('#/dokter'); }
     if (!j.ok && j.error === 'AUTH') { toast('Sesi berakhir, silakan masuk lagi.'); logout(true); }
     if (!j.ok) throw new Error(j.error || 'Gagal');
     return j;
@@ -1016,12 +1017,12 @@
     return { el, close };
   }
 
-  async function openLampiran(m, pin) {
+  async function openLampiran(m, dok) {
     if (m.lampiran_data) { const w = window.open(); if (w) w.location = m.lampiran_data; return; }
     const w = window.open('', '_blank');
     if (w) w.document.write('<p style="font-family:sans-serif;padding:20px">Membuka lampiran…</p>');
     try {
-      const j = await apiGet(pin ? { action: 'lampiran', id: m.id, pin } : { action: 'lampiran', id: m.id });
+      const j = await apiGet(Object.assign({ action: 'lampiran', id: m.id }, dok || {}));
       const bin = atob(j.data.data); const arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       const url = URL.createObjectURL(new Blob([arr], { type: j.data.tipe }));
@@ -1069,7 +1070,7 @@
         const tick = mine ? (m._pending ? `<span class="tk">${ic('clock')}</span>` : m._fail ? '<span class="tk fail">gagal</span>' : `<span class="tk">${ic('ticks')}</span>`) : '';
         return `${chip}<div class="msg ${mine ? 'me' : 'them'}">${att}${m.pesan ? `<div class="tx">${esc(m.pesan)}</div>` : ''}<div class="meta">${isNaN(d) ? '' : hm(d)}${tick}</div></div>`;
       }).join('') : `<div class="day-chip">${esc(dayChip(new Date()))}</div><div class="empty" style="margin-top:10px">${esc(o.emptyText)}</div>`;
-      box.querySelectorAll('.att').forEach((b) => (b.onclick = () => openLampiran(o.messages().find((m) => m.id === b.dataset.id), o.pin)));
+      box.querySelectorAll('.att').forEach((b) => (b.onclick = () => openLampiran(o.messages().find((m) => m.id === b.dataset.id), o.dok)));
       if (stick !== false) window.scrollTo(0, document.body.scrollHeight);
     };
     draw();
@@ -1120,11 +1121,11 @@
         if (f) {
           const dataUrl = await readB64(f);
           if (API) {
-            const j = await apiPost(Object.assign({ action: 'upload', id: row.id, booking_id: row.booking_id, pesan: t, nama: f.name, tipe: f.type, data: dataUrl.split(',')[1], created_at: row.created_at }, o.pin ? { pin: o.pin } : {}));
+            const j = await apiPost(Object.assign({ action: 'upload', id: row.id, booking_id: row.booking_id, pesan: t, nama: f.name, tipe: f.type, data: dataUrl.split(',')[1], created_at: row.created_at }, o.dok || {}));
             Object.assign(row, j.data);
           } else row.lampiran_data = dataUrl;
         } else if (API) {
-          await apiPost(Object.assign({ action: 'append', sheet: 'Chat', row: Object.assign({}, row, { _pending: undefined }) }, o.pin ? { pin: o.pin } : {}));
+          await apiPost(Object.assign({ action: 'append', sheet: 'Chat', row: Object.assign({}, row, { _pending: undefined }) }, o.dok || {}));
         }
         row._pending = false;
       } catch (err) { row._pending = false; row._fail = true; toast(err.message && err.message.length < 80 ? err.message : 'Pesan gagal terkirim.'); }
@@ -1181,32 +1182,53 @@
 
   /* ---------- Panel dokter (#/dokter) ---------- */
   const DOC_KEY = 'sehatin_dokter';
-  const docSess = () => { try { return JSON.parse(sessionStorage.getItem(DOC_KEY) || 'null'); } catch (e) { return null; } };
+  // "Ingat saya" dokter → localStorage, selain itu sessionStorage
+  const docSess = () => { for (const st of [sessionStorage, localStorage]) { try { const x = JSON.parse(st.getItem(DOC_KEY) || 'null'); if (x && x.token) return x; } catch (e) { /* abaikan */ } } return null; };
+  const docCred = (sess) => ({ dok_id: sess.proId, dok_token: sess.token });
   S.docMsgs = {};
 
   V.dokter = async function () {
     tabbar('none');
-    const el = $('#topbar'); el.style.display = ''; el.className = 'topbar home';
-    el.innerHTML = `<span class="brand"><img src="assets/icon.png" alt="">Sehatin <span class="badge" style="margin-left:4px">Dokter</span></span>${docSess() ? '<button class="link" id="lo">Keluar</button>' : ''}`;
-    if (!API) { render(`<h1 class="h-lg">Panel dokter</h1><div class="note warn">${ic('shield')}<div>Panel dokter butuh koneksi ke Apps Script. Isi API_URL di config.js dulu.</div></div>`); return; }
+    if (!API) { topbar('none'); render(`<h1 class="h-lg">Panel dokter</h1><div class="note warn">${ic('shield')}<div>Panel dokter butuh koneksi ke Apps Script. Isi API_URL di config.js dulu.</div></div>`); return; }
     const sess = docSess();
     if (!sess) {
-      const v = render(`<h1 class="h-lg">Panel dokter</h1><p class="sub">Masuk untuk membalas pesan pasien.</p>
-        <form id="f" class="card"><label class="field"><span>DOKTER</span><select class="input" name="pro">${pros().map((p) => `<option value="${p.id}">${esc(p.nama)}</option>`).join('')}</select></label>
-        <label class="field"><span>PIN</span><input class="input" name="pin" type="password" inputmode="numeric" required></label><button class="btn">Masuk</button></form>`);
+      topbar('none');
+      const v = render(authShell(`<form class="auth-card" id="f" novalidate>
+          <div class="center" style="margin-bottom:6px"><span class="badge">Khusus tenaga profesional</span></div>
+          <h1>Masuk Dokter</h1><p class="auth-sub">Masuk untuk melihat jadwal dan membalas pesan pasien Anda.</p>
+          ${inField('user', 'username', 'Username', 'text', 'Contoh: nadia', 'autocomplete="username" autocapitalize="none"')}
+          ${inField('lock', 'password', 'Password', 'password', 'Masukkan password', 'autocomplete="current-password"')}
+          <div class="auth-row"><label class="chk"><input type="checkbox" name="ingat"> Ingat saya di perangkat ini</label></div>
+          <button class="btn pill" id="go">Masuk</button></form>
+        <p class="auth-alt" style="font-size:12.5px;color:var(--muted)">Lupa password? Hubungi admin Sehatin.</p>`));
+      wireEyes(v);
       $('#f', v).onsubmit = async (e) => {
         e.preventDefault(); const f = new FormData(e.target);
-        try { await apiGet({ action: 'dokter', pin: f.get('pin'), profesional_id: f.get('pro') }); sessionStorage.setItem(DOC_KEY, JSON.stringify({ pin: f.get('pin'), proId: f.get('pro') })); V.dokter(); }
-        catch (err) { toast('PIN salah atau server tidak bisa dihubungi.'); }
+        const username = String(f.get('username') || '').trim(), password = String(f.get('password') || '');
+        if (!username || !password) return toast('Isi username dan password dulu.');
+        const btn = $('#go', v); busyBtn(btn, true, 'Memproses…');
+        try {
+          const j = await apiPost({ action: 'dokterLogin', username, password });
+          const d = { proId: j.data.dokter.id, nama: j.data.dokter.nama, token: j.data.token };
+          (f.get('ingat') ? localStorage : sessionStorage).setItem(DOC_KEY, JSON.stringify(d));
+          toast(`Selamat datang, ${d.nama}`);
+          V.dokter();
+        } catch (err) { busyBtn(btn, false, 'Masuk'); toast(err.message && err.message.length < 80 ? err.message : 'Gagal masuk. Coba lagi.'); }
       };
       return;
     }
-    $('#lo').onclick = () => { sessionStorage.removeItem(DOC_KEY); V.dokter(); };
+    const el = $('#topbar'); el.style.display = ''; el.className = 'topbar home';
+    el.innerHTML = `<span class="brand"><img src="assets/icon.png" alt="">Sehatin <span class="badge" style="margin-left:4px">Dokter</span></span><button class="link" id="lo">Keluar</button>`;
+    $('#lo').onclick = () => {
+      apiPost(Object.assign({ action: 'dokterLogout' }, docCred(sess))).catch(() => {});
+      [sessionStorage, localStorage].forEach((st) => { try { st.removeItem(DOC_KEY); } catch (e) { /* abaikan */ } });
+      V.dokter();
+    };
     render('<div class="empty">Memuat daftar pasien…</div>');
     let list = [];
-    try { const j = await apiGet({ action: 'dokter', pin: sess.pin, profesional_id: sess.proId }); list = j.data.Booking; S.docList = list; if (j.data.Profesional.length) S.data.Profesional = j.data.Profesional; }
-    catch (e) { sessionStorage.removeItem(DOC_KEY); toast('Sesi dokter berakhir, silakan masuk lagi.'); return V.dokter(); }
-    const p = proBy(sess.proId) || { nama: '' };
+    try { const j = await apiGet(Object.assign({ action: 'dokter' }, docCred(sess))); list = j.data.Booking; S.docList = list; if (j.data.Profesional.length) S.data.Profesional = j.data.Profesional; }
+    catch (e) { if (docSess()) toast('Gagal memuat data. Periksa koneksi.'); return; }
+    const p = proBy(sess.proId) || { nama: sess.nama || '' };
     const now = ymd();
     const aktif = list.filter((b) => b.tanggal >= now).sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam));
     const lewat = list.filter((b) => b.tanggal < now).sort((a, b) => (b.tanggal + b.jam).localeCompare(a.tanggal + a.jam));
@@ -1224,17 +1246,17 @@
     tabbar('none');
     render('<div class="empty">Memuat percakapan…</div>');
     let b;
-    try { const j = await apiGet({ action: 'chat', booking_id: bookingId, pin: sess.pin }); b = j.data.booking; S.docMsgs[bookingId] = mergeMsgs([], j.data.messages); }
+    try { const j = await apiGet(Object.assign({ action: 'chat', booking_id: bookingId }, docCred(sess))); b = j.data.booking; S.docMsgs[bookingId] = mergeMsgs([], j.data.messages); }
     catch (e) { toast('Gagal memuat percakapan.'); return go('#/dokter'); }
     const info = (S.docList || []).find((x) => x.id === bookingId);
     chatRoom({
-      booking: b, me: 'dokter', pin: sess.pin, otherName: info ? info.nama_pasien : 'Pasien', otherRole: 'Pasien · konsultasi ' + b.mode, fallback: '#/dokter',
+      booking: b, me: 'dokter', dok: docCred(sess), otherName: info ? info.nama_pasien : 'Pasien', otherRole: 'Pasien · konsultasi ' + b.mode, fallback: '#/dokter',
       emptyText: 'Belum ada pesan dari pasien.',
       messages: () => S.docMsgs[bookingId],
       add: (row) => { S.docMsgs[bookingId].push(row); },
       poll: async () => {
         const last = S.docMsgs[bookingId].filter((m) => !m._pending).map((m) => m.created_at).sort().pop() || '';
-        const j = await apiGet({ action: 'chat', booking_id: b.id, pin: sess.pin, since: last });
+        const j = await apiGet(Object.assign({ action: 'chat', booking_id: b.id, since: last }, docCred(sess)));
         mergeMsgs(S.docMsgs[bookingId], j.data.messages);
       }
     });
