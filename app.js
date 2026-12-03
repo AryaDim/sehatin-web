@@ -63,6 +63,18 @@
     pin: '<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
     key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+    lockr: '<path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.5"/><path d="M4 4v4.5h4.5"/><rect x="9.5" y="11" width="5" height="4.5" rx="1"/><path d="M10.5 11V9.8a1.5 1.5 0 0 1 3 0V11"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    clip: '<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.3-2.3L15.5 7.3"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    ticks: '<path d="m2 13 4 4 8-9"/><path d="m10 16 1 1 8-9"/>',
+    leaf: '<path d="M5 19C5 10 11 5 20 4c-1 9-6 15-15 15z"/><path d="M5 19 13 11"/>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'
   };
   const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
@@ -104,7 +116,7 @@
       ]
     };
   }
-  const EMPTY_USER_DATA = () => ({ Mood: [], Jurnal: [], Booking: [], Pesanan_Obat: [], Laporan_Alamat: [], Aktivitas: [] });
+  const EMPTY_USER_DATA = () => ({ Mood: [], Jurnal: [], Booking: [], Pesanan_Obat: [], Laporan_Alamat: [], Aktivitas: [], Chat: [] });
 
   /* =================== Store =================== */
   const S = {
@@ -116,14 +128,22 @@
     ui: {}
   };
 
+  // Sesi: "Ingat saya" → localStorage (tetap masuk), selain itu sessionStorage (hilang saat browser ditutup)
+  const store = () => (S.remember ? localStorage : sessionStorage);
   function persist() {
-    try { localStorage.setItem(LS_DATA, JSON.stringify(S.data)); } catch (e) { /* abaikan */ }
-    try { if (S.user) localStorage.setItem(LS_USER, JSON.stringify(S.user)); } catch (e) { /* abaikan */ }
+    if (!S.user) return;
+    const strip = (k, v) => (k === '_pending' ? undefined : k === 'lampiran_data' && String(v).length > 400000 ? undefined : v);
+    try { store().setItem(LS_DATA, JSON.stringify(S.data, strip)); } catch (e) { /* abaikan */ }
+    try { store().setItem(LS_USER, JSON.stringify({ user: S.user, token: S.token, remember: S.remember })); } catch (e) { /* abaikan */ }
   }
   function restore() {
-    try { S.user = JSON.parse(localStorage.getItem(LS_USER) || 'null'); } catch (e) { S.user = null; }
+    let st = null;
+    for (const s of [sessionStorage, localStorage]) {
+      try { const x = JSON.parse(s.getItem(LS_USER) || 'null'); if (x && x.user && x.token) { st = s; S.user = x.user; S.token = x.token; S.remember = !!x.remember; break; } } catch (e) { /* abaikan */ }
+    }
+    if (!st) { try { localStorage.removeItem(LS_USER); localStorage.removeItem(LS_DATA); } catch (e) { /* data versi lama */ } return; }
     try {
-      const d = JSON.parse(localStorage.getItem(LS_DATA) || 'null');
+      const d = JSON.parse(st.getItem(LS_DATA) || 'null');
       if (d && d.Profesional) {
         S.data = Object.assign(seedContent(), EMPTY_USER_DATA(), d);
         if (!API) { // mode demo: perpanjang jadwal kalau sudah lewat
@@ -134,25 +154,28 @@
     } catch (e) { /* abaikan */ }
   }
 
-  async function apiGet(params) {
-    const url = API + '?' + new URLSearchParams(params).toString();
-    const r = await fetch(url, { method: 'GET', redirect: 'follow' });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.error || 'Gagal memuat');
+  // Tambahkan kredensial pasien otomatis (kecuali permintaan dokter yang pakai PIN)
+  const withAuth = (o) => (o.pin || !S.user || !S.token ? o : Object.assign({ user_id: S.user.user_id, token: S.token }, o));
+  function checkAuth(j) {
+    if (!j.ok && j.error === 'AUTH') { toast('Sesi berakhir, silakan masuk lagi.'); logout(true); }
+    if (!j.ok) throw new Error(j.error || 'Gagal');
     return j;
+  }
+  async function apiGet(params) {
+    const url = API + '?' + new URLSearchParams(withAuth(params)).toString();
+    const r = await fetch(url, { method: 'GET', redirect: 'follow' });
+    return checkAuth(await r.json());
   }
   async function apiPost(body) {
     if (!API) return { ok: true };
-    const r = await fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.error || 'Gagal menyimpan');
-    return j;
+    const r = await fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(withAuth(body)) });
+    return checkAuth(await r.json());
   }
 
   async function bootstrap() {
     if (!API || !S.user) { S.loaded = true; return; }
     try {
-      const j = await apiGet({ action: 'bootstrap', user_id: S.user.user_id });
+      const j = await apiGet({ action: 'bootstrap' });
       const d = j.data || {};
       ['Profesional', 'Jadwal', 'Artikel', 'Komunitas'].forEach((k) => { if (Array.isArray(d[k]) && d[k].length) S.data[k] = d[k]; });
       Object.keys(EMPTY_USER_DATA()).forEach((k) => { if (Array.isArray(d[k])) S.data[k] = d[k]; });
@@ -161,7 +184,7 @@
       persist();
     } catch (e) {
       S.online = false;
-      toast('Tidak terhubung ke server. Menampilkan data tersimpan di perangkat.');
+      if (S.user) toast('Tidak terhubung ke server. Menampilkan data tersimpan di perangkat.');
     }
     S.loaded = true;
   }
@@ -196,6 +219,7 @@
 
   function topbar(opts) {
     const el = $('#topbar');
+    el.style.display = '';
     if (opts === 'home') {
       el.className = 'topbar home';
       el.innerHTML = `<a href="#/" class="brand"><img src="assets/icon.png" alt="">Sehatin</a>
@@ -258,49 +282,171 @@
 
   const V = {};
 
-  V.onboard = function () {
+  /* ---------- Akun: Masuk / Daftar / Lupa & reset kata sandi ---------- */
+  const LS_ACC = 'sehatin_accounts_demo';
+  async function sha(s) {
+    if (window.crypto && crypto.subtle) {
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+      return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('');
+    }
+    return s;
+  }
+  // Mode demo (tanpa API): akun disimpan di browser
+  const demoAcc = () => { try { return JSON.parse(localStorage.getItem(LS_ACC) || '{}'); } catch (e) { return {}; } };
+  async function authCall(action, payload) {
+    if (API) { const j = await apiPost(Object.assign({ action }, payload)); return j.data || {}; }
+    const acc = demoAcc(); const email = String(payload.email || '').trim().toLowerCase();
+    if (action === 'register') {
+      if (acc[email]) throw new Error('Email sudah terdaftar. Silakan masuk.');
+      const user = { user_id: uid('U'), nama: payload.nama, email, telepon: payload.telepon, alamat: '', created_at: nowIso() };
+      acc[email] = { user, hash: await sha(email + payload.password) };
+      localStorage.setItem(LS_ACC, JSON.stringify(acc));
+      return { user, token: 'demo' };
+    }
+    if (action === 'login') {
+      const a = acc[email];
+      if (!a || a.hash !== await sha(email + payload.password)) throw new Error('Email atau kata sandi salah.');
+      return { user: a.user, token: 'demo' };
+    }
+    if (action === 'forgot') return {};
+    if (action === 'logout') return {};
+    throw new Error('Reset kata sandi butuh koneksi server (isi API_URL).');
+  }
+
+  function startSession(user, token, remember) {
+    S.user = user; S.token = token; S.remember = !!remember;
+    S.data = Object.assign(seedContent(), EMPTY_USER_DATA());
+    S.chat = null;
+    persist();
+  }
+
+  const authShell = (inner) => `<div class="auth"><i class="blob b1"></i><i class="blob b2"></i><span class="deco heart">${ic('heart')}</span><span class="deco leaf">${ic('leaf')}</span>
+    <div class="auth-brand"><img src="assets/logo.png" alt="Sehatin"><p>Pahami, Rawat, Pulih.</p></div>${inner}</div>`;
+  const inField = (icon, name, label, type, ph, extra = '') => `<label class="f2"><span>${label}</span><div class="in2">${ic(icon)}<input name="${name}" type="${type}" placeholder="${ph}" ${extra}>${type === 'password' ? `<button type="button" class="eye" aria-label="Tampilkan kata sandi">${ic('eyeoff')}</button>` : ''}</div></label>`;
+  function wireEyes(v) {
+    v.querySelectorAll('.eye').forEach((b) => (b.onclick = () => {
+      const i = b.parentElement.querySelector('input'); const show = i.type === 'password';
+      i.type = show ? 'text' : 'password'; b.innerHTML = ic(show ? 'eye' : 'eyeoff');
+    }));
+  }
+  const busyBtn = (btn, on, txt) => { btn.disabled = on; if (txt) btn.textContent = txt; };
+
+  V.masuk = function () {
     topbar('none'); tabbar('none');
-    const v = render(`<div class="onboard">
-      <img src="assets/logo.png" alt="Sehatin">
-      <h1 class="h-lg center">Ruang aman untuk tumbuh, setiap hari.</h1>
-      <p class="sub center">Kenalan dulu, yuk. Siapa nama panggilanmu?</p>
-      <form id="f">
-        <label class="field"><span>NAMA</span><input class="input" name="nama" required maxlength="40" placeholder="cth. Miranda Putri" autocomplete="name"></label>
-        <button class="btn" type="submit">Mulai ${'→'}</button>
+    const remembered = (() => { try { return localStorage.getItem('sehatin_last_email') || ''; } catch (e) { return ''; } })();
+    const v = render(authShell(`<form class="auth-card" id="f" novalidate>
+        <h1>Selamat Datang Kembali!</h1><p class="auth-sub">Temukan ruang aman untuk memahami dan merawat kesehatan mentalmu.</p>
+        ${inField('mail', 'email', 'Alamat Email', 'email', 'Masukkan email kamu', `autocomplete="email" required value="${esc(remembered)}"`)}
+        ${inField('lock', 'password', 'Kata Sandi', 'password', 'Masukkan kata sandi', 'autocomplete="current-password" required')}
+        <div class="row between auth-row"><label class="chk"><input type="checkbox" name="ingat" ${remembered ? 'checked' : ''}> Ingat saya</label><button type="button" class="link sm" id="lupa">Lupa kata sandi?</button></div>
+        <button class="btn pill" id="go">Masuk</button>
       </form>
-      <p class="small center mt">Sudah punya kode akun? <a class="link" href="#/masuk">Masuk dengan kode</a></p>
-      <div class="note mt">${ic('shield')}<div>Catatan perasaanmu bersifat pribadi. Sehatin adalah pendamping, bukan pengganti tenaga profesional.</div></div>
-    </div>`);
-    $('#f', v).onsubmit = (e) => {
+      <p class="auth-alt">Belum punya akun? <a href="#/daftar">Daftar sekarang</a></p>
+      ${API ? '' : '<p class="small center">Mode demo — akun tersimpan di browser ini saja.</p>'}`));
+    wireEyes(v);
+    $('#lupa', v).onclick = () => lupaSheet($('input[name=email]', v).value);
+    $('#f', v).onsubmit = async (e) => {
       e.preventDefault();
-      const nama = new FormData(e.target).get('nama').trim();
-      if (!nama) return;
-      S.user = { user_id: uid('U'), nama, alamat: '', created_at: nowIso(), updated_at: nowIso() };
-      persist();
-      apiPost({ action: 'update', sheet: 'Users', id: S.user.user_id, patch: S.user }).catch(() => {});
-      go('#/');
+      const f = new FormData(e.target);
+      const email = String(f.get('email') || '').trim(), password = String(f.get('password') || '');
+      if (!email || !password) return toast('Isi email dan kata sandi dulu, ya.');
+      const btn = $('#go', v); busyBtn(btn, true, 'Memproses…');
+      try {
+        const d = await authCall('login', { email, password });
+        const ingat = !!f.get('ingat');
+        try { ingat ? localStorage.setItem('sehatin_last_email', email) : localStorage.removeItem('sehatin_last_email'); } catch (er) { /* abaikan */ }
+        startSession(d.user, d.token, ingat);
+        await bootstrap();
+        toast(`Halo lagi, ${firstName(S.user.nama)}!`);
+        go('#/');
+      } catch (err) { busyBtn(btn, false, 'Masuk'); toast(err.message || 'Gagal masuk.'); }
     };
   };
 
-  V.masuk = function () {
-    topbar({ title: 'Masuk dengan kode', action: '' }); tabbar('none');
-    const v = render(`<h1 class="h-lg">Lanjutkan di perangkat ini.</h1>
-      <p class="sub">Masukkan kode akun yang ada di halaman Profil perangkat lamamu.</p>
-      <form id="f"><label class="field"><span>KODE AKUN</span><input class="input" name="kode" required placeholder="U-XXXXXXXX" style="text-transform:uppercase"></label>
-      <button class="btn">Masuk</button></form>
-      ${API ? '' : '<div class="note mt">' + ic('shield') + '<div>Mode demo: data belum tersambung ke server, jadi data dari perangkat lain tidak bisa dimuat.</div></div>'}`);
+  function lupaSheet(prefill) {
+    const s = openSheet(`<form id="lf"><h3>Lupa kata sandi?</h3><p class="small" style="font-size:13.5px">Masukkan email akunmu untuk menerima tautan pengaturan ulang kata sandi.</p>
+      <label class="f2"><span>Alamat Email</span><div class="in2"><input name="email" type="email" required value="${esc(prefill || '')}" placeholder="nama@email.com"></div></label>
+      <button class="btn pill" id="kirim">Kirim tautan reset</button><button type="button" class="btn link-btn" data-close>Kembali ke masuk</button></form>`);
+    $('#lf', s.el).onsubmit = async (e) => {
+      e.preventDefault();
+      const email = String(new FormData(e.target).get('email') || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('Format email tidak valid.');
+      busyBtn($('#kirim', s.el), true, 'Mengirim…');
+      try { await authCall('forgot', { email, origin: location.origin + location.pathname.replace(/index\.html$/, '') }); } catch (err) { /* tetap tampilkan pesan yang sama */ }
+      $('.sheet', s.el).innerHTML = `<h3>Periksa emailmu</h3><p class="small" style="font-size:13.5px;margin-bottom:20px">Tautan pengaturan ulang kata sandi telah dikirim ke email akunmu (jika terdaftar). Periksa juga folder spam.${API ? '' : '<br><br><b>Mode demo:</b> email tidak benar-benar dikirim.'}</p><button class="btn pill" data-close>Kembali ke masuk</button>`;
+    };
+  }
+
+  V.daftar = function () {
+    topbar('none'); tabbar('none');
+    const v = render(authShell(`<form class="auth-card" id="f" novalidate>
+        <h1>Buat Akun Baru</h1><p class="auth-sub">Mulai perjalananmu menuju kesehatan mental yang lebih baik bersama Sehatin.</p>
+        ${inField('user', 'nama', 'Nama Lengkap', 'text', 'Masukkan nama lengkap kamu', 'autocomplete="name" maxlength="60"')}
+        ${inField('mail', 'email', 'Email', 'email', 'Masukkan alamat email kamu', 'autocomplete="email"')}
+        ${inField('phone', 'telepon', 'Nomor Telepon', 'tel', 'Masukkan nomor telepon aktif', 'autocomplete="tel" inputmode="tel"')}
+        ${inField('lock', 'password', 'Kata Sandi', 'password', 'Buat kata sandi (min. 8 karakter)', 'autocomplete="new-password"')}
+        ${inField('lockr', 'password2', 'Konfirmasi Kata Sandi', 'password', 'Masukkan kembali kata sandi', 'autocomplete="new-password"')}
+        <label class="chk top"><input type="checkbox" name="setuju"> <span>Saya menyetujui <a href="#/daftar" id="sk">Syarat &amp; Ketentuan</a> dan <a href="#/daftar" id="kp">Kebijakan Privasi</a></span></label>
+        <button class="btn pill" id="go">Daftar Sekarang</button>
+      </form>
+      <p class="auth-alt">Sudah punya akun? <a href="#/masuk">Masuk</a></p>`));
+    wireEyes(v);
+    const legal = (e) => { e.preventDefault(); openSheet(`<h3>Syarat &amp; Kebijakan Privasi</h3><div class="small" style="font-size:13px;line-height:1.6">
+      <p>• Sehatin adalah layanan pendamping kesehatan mental dan <b>bukan</b> layanan gawat darurat. Dalam keadaan darurat hubungi ${esc(CFG.NOMOR_DARURAT || '112')}.</p>
+      <p>• Data mood, jurnal, dan percakapan konsultasi hanya digunakan untuk layananmu dan hanya dapat diakses olehmu serta profesional yang menanganimu.</p>
+      <p>• Jangan membagikan kata sandi akunmu kepada orang lain.</p><p>• Kamu dapat meminta penghapusan akun dan data kepada admin Sehatin.</p></div>
+      <button class="btn pill mt" data-close>Mengerti</button>`); };
+    $('#sk', v).onclick = legal; $('#kp', v).onclick = legal;
     $('#f', v).onsubmit = async (e) => {
       e.preventDefault();
-      const kode = new FormData(e.target).get('kode').trim().toUpperCase();
-      S.user = { user_id: kode, nama: 'Teman Sehatin', alamat: '' };
-      Object.assign(S.data, EMPTY_USER_DATA());
-      persist();
-      await bootstrap();
-      persist();
-      toast(`Halo lagi, ${firstName(S.user.nama)}!`);
-      go('#/');
+      const f = Object.fromEntries(new FormData(e.target));
+      const err = !f.nama || f.nama.trim().length < 2 ? 'Nama lengkap wajib diisi.'
+        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()) ? 'Format email tidak valid.'
+        : !/^[0-9+\s-]{9,16}$/.test(f.telepon.trim()) ? 'Nomor telepon tidak valid.'
+        : f.password.length < 8 ? 'Kata sandi minimal 8 karakter.'
+        : f.password !== f.password2 ? 'Konfirmasi kata sandi tidak sama.'
+        : !f.setuju ? 'Setujui Syarat & Ketentuan dulu, ya.' : '';
+      if (err) return toast(err);
+      const btn = $('#go', v); busyBtn(btn, true, 'Membuat akun…');
+      try {
+        const d = await authCall('register', { nama: f.nama.trim(), email: f.email.trim(), telepon: f.telepon.trim(), password: f.password });
+        startSession(d.user, d.token, true);
+        try { localStorage.setItem('sehatin_last_email', f.email.trim()); } catch (er) { /* abaikan */ }
+        await bootstrap();
+        toast(`Selamat datang, ${firstName(S.user.nama)}! 💙`);
+        go('#/');
+      } catch (er) { busyBtn(btn, false, 'Daftar Sekarang'); toast(er.message || 'Gagal mendaftar.'); }
     };
   };
+
+  V.reset = function (token) {
+    topbar('none'); tabbar('none');
+    const v = render(authShell(`<form class="auth-card" id="f" novalidate>
+        <h1>Atur Kata Sandi Baru</h1><p class="auth-sub">Buat kata sandi baru untuk akun Sehatin kamu.</p>
+        ${inField('lock', 'password', 'Kata Sandi Baru', 'password', 'Minimal 8 karakter', 'autocomplete="new-password"')}
+        ${inField('lockr', 'password2', 'Konfirmasi Kata Sandi', 'password', 'Masukkan kembali kata sandi', 'autocomplete="new-password"')}
+        <button class="btn pill" id="go">Simpan kata sandi</button></form>
+      <p class="auth-alt"><a href="#/masuk">Kembali ke masuk</a></p>`));
+    wireEyes(v);
+    $('#f', v).onsubmit = async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      if (f.password.length < 8) return toast('Kata sandi minimal 8 karakter.');
+      if (f.password !== f.password2) return toast('Konfirmasi kata sandi tidak sama.');
+      const btn = $('#go', v); busyBtn(btn, true, 'Menyimpan…');
+      try { await authCall('reset', { token_reset: token, password: f.password }); toast('Kata sandi diperbarui. Silakan masuk.'); go('#/masuk'); }
+      catch (er) { busyBtn(btn, false, 'Simpan kata sandi'); toast(er.message || 'Gagal menyimpan.'); }
+    };
+  };
+
+  async function logout(silent) {
+    const u = S.user, t = S.token;
+    if (u && API && t) apiPost({ action: 'logout', user_id: u.user_id, token: t }).catch(() => {});
+    [localStorage, sessionStorage].forEach((st) => { try { st.removeItem(LS_USER); st.removeItem(LS_DATA); } catch (e) { /* abaikan */ } });
+    S.user = null; S.token = null; S.chat = null; S.data = Object.assign(seedContent(), EMPTY_USER_DATA());
+    if (!silent) toast('Kamu sudah keluar.');
+    go('#/masuk');
+  }
 
   V.home = function () {
     topbar('home'); tabbar('home');
@@ -750,13 +896,14 @@
     const groups = {};
     acts.forEach((a) => { const d = new Date(a.created_at); const k = isNaN(d) ? 'Lainnya' : ymd(d); (groups[k] = groups[k] || []).push(a); });
     const ICON = { mood: 'smile', jurnal: 'notebook', konsul: 'video', obat: 'pill', edukasi: 'book', meditasi: 'lotus', komunitas: 'users' };
-    const link = (a) => a.tipe === 'mood' ? '#/insight' : a.tipe === 'jurnal' ? '#/jurnal' : a.tipe === 'obat' ? '#/lacak/' + a.ref : a.tipe === 'edukasi' ? '#/artikel/' + a.ref : a.tipe === 'konsul' ? '#/riwayat' : a.tipe === 'meditasi' ? '#/meditasi' : '#/komunitas';
+    const link = (a) => a.tipe === 'mood' ? '#/insight' : a.tipe === 'jurnal' ? '#/jurnal' : a.tipe === 'obat' ? '#/lacak/' + a.ref : a.tipe === 'edukasi' ? '#/artikel/' + a.ref : a.tipe === 'konsul' ? '#/chat/' + a.ref : a.tipe === 'meditasi' ? '#/meditasi' : '#/komunitas';
     const upPro = up && proBy(up.profesional_id);
     render(`<h1 class="h-xl">Setiap langkahmu berarti.</h1>
       <p class="sub">Catatan perjalanan merawat diri, dalam satu tempat.</p>
-      ${up ? `<div class="card blue"><div class="eyebrow">Jadwal mendatang · ${esc(up.mode)}</div><div style="font-size:19px;font-weight:700;margin:6px 0">${esc(upPro ? upPro.nama : '-')}</div>
+      ${up ? `<a class="card blue" style="display:block" href="#/chat/${esc(up.id)}"><div class="eyebrow">Jadwal mendatang · ${esc(up.mode)}</div><div style="font-size:19px;font-weight:700;margin:6px 0">${esc(upPro ? upPro.nama : '-')}</div>
         <div style="font-size:13px;opacity:.9">${esc(fmtLong(parseYmd(up.tanggal)))} · ${esc(String(up.jam).split('-').map(jam).join('–'))} WIB</div>
-        <div style="font-size:12px;opacity:.85;margin-top:6px">${up.mode === 'offline' ? esc(upPro ? upPro.lokasi_offline : '') : 'Tautan video call dikirim admin sebelum sesi.'}</div></div>` :
+        <div style="font-size:12px;opacity:.85;margin-top:6px">${up.mode === 'offline' ? esc(upPro ? upPro.lokasi_offline : '') : 'Konsultasi lewat ruang chat privat dengan dokter.'}</div>
+        <span class="btn white mt">${up.mode === 'offline' ? 'Lihat detail &amp; chat dokter →' : 'Masuk ruang chat →'}</span></a>` :
         `<div class="card soft"><div style="font-weight:600">Belum ada jadwal konsultasi.</div><a class="link" href="#/konsul/online" style="font-size:13px">Cari jadwal profesional →</a></div>`}
       <h2 class="h-md">Aktivitas sebelumnya</h2>
       ${acts.length ? Object.keys(groups).map((k) => `<div class="eyebrow muted" style="margin:18px 0 10px">${k === 'Lainnya' ? k : esc(parseYmd(k).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }))}</div>
@@ -812,27 +959,285 @@
       <div class="stack mt">${item('history', 'Riwayat perawatanku', '#/riwayat')}${item('notebook', 'Jurnal pribadiku', '#/jurnal')}${item('smile', 'Insight suasana hati', '#/insight')}${item('users', 'Komunitas dukungan', '#/komunitas')}${item('book', 'Panduan merawat diri', '#/edukasi')}</div>
       <h2 class="h-md">Data diri</h2>
       <form id="f" class="card"><label class="field"><span>NAMA</span><input class="input" name="nama" value="${esc(S.user.nama)}" maxlength="40" required></label>
+        <label class="field"><span>NOMOR TELEPON</span><input class="input" name="telepon" value="${esc(S.user.telepon || '')}" inputmode="tel" maxlength="16"></label>
         <label class="field"><span>ALAMAT PENGIRIMAN</span><textarea class="textarea" name="alamat" style="min-height:80px" placeholder="Alamat lengkap untuk pengiriman obat">${esc(S.user.alamat || '')}</textarea></label>
         <button class="btn">Simpan perubahan</button></form>
-      <div class="card mt-s"><div class="eyebrow muted">Kode akun</div><div class="row between"><b style="font-size:15px;letter-spacing:.5px">${esc(S.user.user_id)}</b><button class="btn ghost sm" id="copy">Salin</button></div>
-        <p class="small mt-s">Simpan kode ini untuk membuka datamu di perangkat lain. Jangan bagikan ke orang lain.</p></div>
-      <button class="btn ghost mt" id="out">Keluar dari perangkat ini</button>
-      <p class="small center mt-l">SEHATIN 1.0 · ${S.online ? 'Tersinkron ke server' : API ? 'Offline — data tersimpan di perangkat' : 'Mode demo'} · Dirancang untuk menemanimu</p>`);
+      <div class="card mt-s"><div class="eyebrow muted">Akun</div><div class="row" style="gap:10px;font-size:14px">${ic('mail')}<span>${esc(S.user.email || '-')}</span></div>
+        <p class="small mt-s">Lupa kata sandi? Keluar, lalu pilih "Lupa kata sandi?" di halaman masuk.</p></div>
+      <button class="btn ghost mt" id="out">Keluar</button>
+      <p class="small center mt-l">SEHATIN 1.1 · ${S.online ? 'Tersinkron ke server' : API ? 'Offline — data tersimpan di perangkat' : 'Mode demo'} · Dirancang untuk menemanimu</p>`);
     $('#f', v).onsubmit = (e) => {
       e.preventDefault();
       const f = new FormData(e.target);
-      S.user.nama = String(f.get('nama')).trim() || S.user.nama; S.user.alamat = String(f.get('alamat')).trim(); S.user.updated_at = nowIso();
+      S.user.nama = String(f.get('nama')).trim() || S.user.nama; S.user.telepon = String(f.get('telepon')).trim(); S.user.alamat = String(f.get('alamat')).trim(); S.user.updated_at = nowIso();
       persist();
-      apiPost({ action: 'update', sheet: 'Users', id: S.user.user_id, patch: { nama: S.user.nama, alamat: S.user.alamat, updated_at: S.user.updated_at } }).catch(() => toast('Gagal sinkron ke server.'));
+      apiPost({ action: 'update', sheet: 'Users', id: S.user.user_id, patch: { nama: S.user.nama, telepon: S.user.telepon, alamat: S.user.alamat } }).catch(() => toast('Gagal sinkron ke server.'));
       toast('Profil tersimpan ✓'); V.profil();
     };
-    $('#copy', v).onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(S.user.user_id) : Promise.reject()).then(() => toast('Kode akun disalin'), () => toast(S.user.user_id)); };
     $('#out', v).onclick = () => {
-      if (!confirm('Keluar dari perangkat ini? Pastikan kamu sudah menyimpan kode akun.')) return;
-      localStorage.removeItem(LS_USER); localStorage.removeItem(LS_DATA);
-      S.user = null; S.chat = null; S.data = Object.assign(seedContent(), EMPTY_USER_DATA());
-      go('#/');
+      const s = openSheet(`<h3>Keluar dari akun?</h3><p class="small" style="font-size:13.5px;margin-bottom:18px">Datamu tetap tersimpan. Kamu bisa masuk lagi kapan saja dengan email dan kata sandi.</p>
+        <button class="btn pill" id="yes">Ya, keluar</button><button class="btn ghost" data-close>Batal</button>`);
+      $('#yes', s.el).onclick = () => { s.close(); logout(); };
     };
+  };
+
+  /* ---------- Ruang chat konsultasi (v2) ---------- */
+  const toDate = (tgl, j) => { const d = parseYmd(tgl); const [h, m] = String(j || '00:00').split(':').map(Number); d.setHours(h || 0, m || 0, 0, 0); return d; };
+  function sesiInfo(b) {
+    const [a, z] = String(b.jam || '').split('-');
+    const start = toDate(b.tanggal, a), end = toDate(b.tanggal, z || a);
+    const now = Date.now();
+    const state = now < start ? 'belum' : now <= end.getTime() + 30 * 60e3 ? 'berlangsung' : 'selesai';
+    return { start, end, state, label: `${fmtLong(start)} · ${jam(a)}–${jam(z)} WIB` };
+  }
+  const mergeMsgs = (list, add) => {
+    const ids = new Set(list.map((m) => m.id));
+    add.forEach((m) => { if (!ids.has(m.id)) { list.push(m); ids.add(m.id); } else Object.assign(list.find((x) => x.id === m.id), m, { _pending: false }); });
+    list.sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)));
+    return list;
+  };
+  const dayChip = (d) => {
+    const t = new Date(); const y = new Date(); y.setDate(t.getDate() - 1);
+    const dm = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
+    return ymd(d) === ymd(t) ? 'Hari ini, ' + dm : ymd(d) === ymd(y) ? 'Kemarin, ' + dm : d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+  };
+  const fileSize = (n) => { n = Number(n || 0); return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; };
+  const EMOJIS = ['😊', '🙂', '😌', '🥲', '😔', '😢', '😟', '😰', '😴', '😮‍💨', '🙏', '👍', '💙', '🤍', '🌿', '☀️', '🌙', '✨', '🤗', '💪', '👌', '🙌', '😅', '🫶'];
+  const LAMPIRAN_OK = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+
+  function openSheet(html) {
+    const el = document.createElement('div');
+    el.className = 'sheet-wrap';
+    el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 200); };
+    el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) close(); });
+    return { el, close };
+  }
+
+  async function openLampiran(m, pin) {
+    if (m.lampiran_data) { const w = window.open(); if (w) w.location = m.lampiran_data; return; }
+    const w = window.open('', '_blank');
+    if (w) w.document.write('<p style="font-family:sans-serif;padding:20px">Membuka lampiran…</p>');
+    try {
+      const j = await apiGet(pin ? { action: 'lampiran', id: m.id, pin } : { action: 'lampiran', id: m.id });
+      const bin = atob(j.data.data); const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([arr], { type: j.data.tipe }));
+      if (w) w.location = url; else window.open(url, '_blank');
+    } catch (e) { if (w) w.close(); toast('Lampiran gagal dibuka.'); }
+  }
+
+  const readB64 = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(file); });
+
+  /** Ruang chat — dipakai pasien & dokter. */
+  function chatRoom(o) {
+    const si = sesiInfo(o.booking);
+    const closed = o.me === 'pasien' && si.state === 'selesai';
+    const status = si.state === 'berlangsung' ? '<span class="on-dot"></span><b class="ok">Online</b>' : si.state === 'belum' ? `Terjadwal · ${esc(fmtDM(si.start))} ${esc(jam(String(o.booking.jam).split('-')[0]))}` : 'Sesi selesai';
+    const el = $('#topbar'); el.style.display = ''; el.className = 'topbar chat-head';
+    el.innerHTML = `<button class="back" aria-label="Kembali">${ic('back')}</button>
+      <div class="chat-ava">${esc(initials(o.otherName.replace(/^dr\.?\s*/i, '')))}${si.state === 'berlangsung' ? '<i></i>' : ''}</div>
+      <div class="grow"><div class="cn">${esc(o.otherName)}</div><div class="cs">${status} · ${esc(o.otherRole)}</div></div>
+      <button class="act" id="info" aria-label="Informasi konsultasi">${ic('info')}</button>`;
+    $('.back', el).onclick = () => back(o.fallback);
+    const v = render(`<div class="lock-note">${ic('lock')}<span>Konsultasi berlangsung secara privat, aman, dan tanpa menghakimi.</span></div>
+      <div id="msgs" class="chat2"></div>
+      ${closed ? `<div class="note mt">${ic('shield')}<div>Sesi sudah selesai. Riwayat percakapan tetap bisa kamu baca.</div></div><a class="btn ghost mt" href="#/konsul/${esc(o.booking.mode)}">Buat jadwal konsultasi lagi</a>` : ''}`);
+    v.classList.add('chat-view');
+    let composer = null;
+    if (!closed) {
+      composer = document.createElement('form');
+      composer.className = 'composer2' + (o.me === 'dokter' ? ' no-tab' : '');
+      composer.innerHTML = `<button type="button" class="ib" id="att" aria-label="Lampirkan file">${ic('clip')}</button>
+        <div class="field2"><div id="draft" class="draft" hidden></div><input id="ci" placeholder="${o.me === 'dokter' ? 'Balas pasien…' : 'Ceritakan apa yang sedang kamu rasakan…'}" autocomplete="off" maxlength="1000"><button type="button" class="ib" id="emo" aria-label="Pilih emoji">${ic('smile')}</button></div>
+        <button class="send" aria-label="Kirim">${ic('send')}</button>
+        <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" hidden>`;
+      v.appendChild(composer);
+    }
+    const box = $('#msgs', v);
+    let file = null;
+    const draw = (stick) => {
+      const msgs = o.messages();
+      let lastDay = '';
+      box.innerHTML = msgs.length ? msgs.map((m) => {
+        const d = new Date(m.created_at); const day = isNaN(d) ? '' : ymd(d);
+        const chip = day && day !== lastDay ? `<div class="day-chip">${esc(dayChip(d))}</div>` : ''; lastDay = day || lastDay;
+        const mine = m.pengirim === o.me;
+        const att = m.lampiran_nama ? `<button class="att" data-id="${esc(m.id)}">${ic(/image/.test(m.lampiran_tipe) ? 'image' : 'file')}<span><b>${esc(m.lampiran_nama)}</b><small>${/pdf/.test(m.lampiran_tipe) ? 'PDF' : 'Gambar'} · ${fileSize(m.lampiran_ukuran)}${m._pending ? ' · mengunggah…' : ''}</small></span></button>` : '';
+        const tick = mine ? (m._pending ? `<span class="tk">${ic('clock')}</span>` : m._fail ? '<span class="tk fail">gagal</span>' : `<span class="tk">${ic('ticks')}</span>`) : '';
+        return `${chip}<div class="msg ${mine ? 'me' : 'them'}">${att}${m.pesan ? `<div class="tx">${esc(m.pesan)}</div>` : ''}<div class="meta">${isNaN(d) ? '' : hm(d)}${tick}</div></div>`;
+      }).join('') : `<div class="day-chip">${esc(dayChip(new Date()))}</div><div class="empty" style="margin-top:10px">${esc(o.emptyText)}</div>`;
+      box.querySelectorAll('.att').forEach((b) => (b.onclick = () => openLampiran(o.messages().find((m) => m.id === b.dataset.id), o.pin)));
+      if (stick !== false) window.scrollTo(0, document.body.scrollHeight);
+    };
+    draw();
+
+    $('#info').onclick = () => {
+      const s = openSheet(`<h3>Informasi konsultasi</h3><div class="si-name">${esc(o.otherName)}</div><div class="small">${esc(o.booking.mode === 'offline' ? 'Offline' : 'Online')} · ${esc(o.otherRole)}</div>
+        <p class="si-p">Konsultasi berlangsung secara privat, aman, dan tanpa menghakimi.</p>
+        <div class="small">${si.state === 'berlangsung' ? 'Percakapan aktif' : si.state === 'belum' ? 'Sesi terjadwal' : 'Sesi selesai'}</div><div class="small" style="margin-bottom:18px">${esc(si.label)}</div>
+        ${o.booking.mode === 'offline' && o.lokasi ? `<div class="small" style="margin:-10px 0 18px">📍 ${esc(o.lokasi)}</div>` : ''}
+        <button class="btn" data-close>Kembali ke percakapan</button>`);
+      return s;
+    };
+    if (!composer) return draw;
+
+    const inp = $('#ci', composer), dr = $('#draft', composer), fi = $('#file', composer);
+    const showDraft = () => {
+      inp.placeholder = file ? 'Tambahkan pesan (opsional)…' : (o.me === 'dokter' ? 'Balas pasien…' : 'Ceritakan apa yang sedang kamu rasakan…');
+      if (!file) { dr.hidden = true; dr.innerHTML = ''; return; }
+      dr.hidden = false;
+      dr.innerHTML = `${ic('clip')}<span>Lampiran: ${esc(file.name)} · ${fileSize(file.size)}</span><button type="button" aria-label="Hapus lampiran">×</button>`;
+      $('button', dr).onclick = () => { file = null; fi.value = ''; showDraft(); };
+    };
+    $('#emo', composer).onclick = () => {
+      const s = openSheet(`<h3>Pilih emoji</h3><p class="small">Pilih emoji untuk ditambahkan ke pesan.</p><div class="emoji-grid">${EMOJIS.map((e) => `<button type="button" data-e="${e}">${e}</button>`).join('')}</div><button class="btn ghost mt" data-close>Batal</button>`);
+      s.el.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => { inp.value += b.dataset.e; s.close(); inp.focus(); }));
+    };
+    $('#att', composer).onclick = () => {
+      const s = openSheet(`<h3>Lampirkan file</h3><p class="small">PDF, JPG, atau PNG · maksimal 5 MB. File hanya bisa dibuka olehmu dan dokter yang menangani.</p>
+        <button class="btn mt" id="pick">Pilih file</button><button class="btn ghost" data-close>Batal</button>`);
+      $('#pick', s.el).onclick = () => { s.close(); fi.click(); };
+    };
+    fi.onchange = () => {
+      const f = fi.files[0]; if (!f) return;
+      if (LAMPIRAN_OK.indexOf(f.type) < 0) { toast('Format file harus PDF, JPG, atau PNG.'); fi.value = ''; return; }
+      if (f.size > 5 * 1024 * 1024) { toast('Ukuran file maksimal 5 MB.'); fi.value = ''; return; }
+      file = f; showDraft(); inp.focus();
+    };
+    composer.onsubmit = async (e) => {
+      e.preventDefault();
+      const t = inp.value.trim(); const f = file;
+      if (!t && !f) return;
+      inp.value = ''; file = null; fi.value = ''; showDraft();
+      const row = { id: uid('C'), booking_id: o.booking.id, user_id: o.booking.user_id, profesional_id: o.booking.profesional_id, pengirim: o.me, pesan: t, created_at: nowIso() };
+      if (f) Object.assign(row, { lampiran_nama: f.name, lampiran_tipe: f.type, lampiran_ukuran: String(f.size) });
+      row._pending = true;
+      o.add(row); draw();
+      try {
+        if (f) {
+          const dataUrl = await readB64(f);
+          if (API) {
+            const j = await apiPost(Object.assign({ action: 'upload', id: row.id, booking_id: row.booking_id, pesan: t, nama: f.name, tipe: f.type, data: dataUrl.split(',')[1], created_at: row.created_at }, o.pin ? { pin: o.pin } : {}));
+            Object.assign(row, j.data);
+          } else row.lampiran_data = dataUrl;
+        } else if (API) {
+          await apiPost(Object.assign({ action: 'append', sheet: 'Chat', row: Object.assign({}, row, { _pending: undefined }) }, o.pin ? { pin: o.pin } : {}));
+        }
+        row._pending = false;
+      } catch (err) { row._pending = false; row._fail = true; toast(err.message && err.message.length < 80 ? err.message : 'Pesan gagal terkirim.'); }
+      o.onSent && o.onSent(row);
+      draw();
+    };
+
+    // polling pesan baru tiap 4 detik
+    let busy = false;
+    const timer = API ? setInterval(async () => {
+      if (busy || document.hidden || !document.body.contains(box)) return;
+      busy = true;
+      try {
+        const before = o.messages().length;
+        await o.poll();
+        if (o.messages().length !== before) draw(window.innerHeight + window.scrollY > document.body.scrollHeight - 200);
+      } catch (e) { /* coba lagi */ }
+      busy = false;
+    }, 4000) : null;
+    S.ui.cleanup = () => { if (timer) clearInterval(timer); document.querySelectorAll('.sheet-wrap').forEach((x) => x.remove()); };
+    return draw;
+  }
+
+  V.chat = async function (bookingId) {
+    let b = myRows('Booking').find((x) => x.id === bookingId);
+    if (!b && API) {
+      render('<div class="empty">Memuat ruang chat…</div>');
+      try { const j = await apiGet({ action: 'chat', booking_id: bookingId }); b = j.data.booking; S.data.Booking.push(b); mergeMsgs(S.data.Chat, j.data.messages); persist(); } catch (e) { /* lanjut */ }
+    }
+    if (!b) { toast('Jadwal konsultasi tidak ditemukan.'); return go('#/riwayat'); }
+    const p = proBy(b.profesional_id) || { nama: 'Dokter', peran: '' };
+    tabbar('home');
+    const msgs = () => S.data.Chat.filter((m) => m.booking_id === b.id);
+    const draw = chatRoom({
+      booking: b, me: 'pasien', otherName: p.nama, otherRole: p.peran, lokasi: p.lokasi_offline, fallback: '#/riwayat',
+      emptyText: 'Belum ada pesan. Sapa dokter dan ceritakan apa yang ingin kamu bahas.',
+      messages: msgs,
+      add: (row) => { S.data.Chat.push(row); },
+      onSent: () => {
+        persist();
+        if (!API && !msgs().some((m) => m.pengirim === 'dokter')) setTimeout(() => {
+          S.data.Chat.push({ id: uid('C'), booking_id: b.id, user_id: b.user_id, profesional_id: b.profesional_id, pengirim: 'dokter', pesan: `Halo ${firstName(S.user.nama)}, terima kasih sudah mau berbagi. Ceritakan senyamannya, tidak perlu terburu-buru. (simulasi mode demo)`, created_at: nowIso() });
+          persist(); draw();
+        }, 1500);
+      },
+      poll: async () => {
+        const last = msgs().filter((m) => !m._pending).map((m) => m.created_at).sort().pop() || '';
+        const j = await apiGet({ action: 'chat', booking_id: b.id, since: last });
+        mergeMsgs(S.data.Chat, j.data.messages); persist();
+      }
+    });
+    if (API) apiGet({ action: 'chat', booking_id: b.id }).then((j) => { mergeMsgs(S.data.Chat, j.data.messages); persist(); if ($('#msgs')) draw(); }).catch(() => {});
+  };
+
+  /* ---------- Panel dokter (#/dokter) ---------- */
+  const DOC_KEY = 'sehatin_dokter';
+  const docSess = () => { try { return JSON.parse(sessionStorage.getItem(DOC_KEY) || 'null'); } catch (e) { return null; } };
+  S.docMsgs = {};
+
+  V.dokter = async function () {
+    tabbar('none');
+    const el = $('#topbar'); el.style.display = ''; el.className = 'topbar home';
+    el.innerHTML = `<span class="brand"><img src="assets/icon.png" alt="">Sehatin <span class="badge" style="margin-left:4px">Dokter</span></span>${docSess() ? '<button class="link" id="lo">Keluar</button>' : ''}`;
+    if (!API) { render(`<h1 class="h-lg">Panel dokter</h1><div class="note warn">${ic('shield')}<div>Panel dokter butuh koneksi ke Apps Script. Isi API_URL di config.js dulu.</div></div>`); return; }
+    const sess = docSess();
+    if (!sess) {
+      const v = render(`<h1 class="h-lg">Panel dokter</h1><p class="sub">Masuk untuk membalas pesan pasien.</p>
+        <form id="f" class="card"><label class="field"><span>DOKTER</span><select class="input" name="pro">${pros().map((p) => `<option value="${p.id}">${esc(p.nama)}</option>`).join('')}</select></label>
+        <label class="field"><span>PIN</span><input class="input" name="pin" type="password" inputmode="numeric" required></label><button class="btn">Masuk</button></form>`);
+      $('#f', v).onsubmit = async (e) => {
+        e.preventDefault(); const f = new FormData(e.target);
+        try { await apiGet({ action: 'dokter', pin: f.get('pin'), profesional_id: f.get('pro') }); sessionStorage.setItem(DOC_KEY, JSON.stringify({ pin: f.get('pin'), proId: f.get('pro') })); V.dokter(); }
+        catch (err) { toast('PIN salah atau server tidak bisa dihubungi.'); }
+      };
+      return;
+    }
+    $('#lo').onclick = () => { sessionStorage.removeItem(DOC_KEY); V.dokter(); };
+    render('<div class="empty">Memuat daftar pasien…</div>');
+    let list = [];
+    try { const j = await apiGet({ action: 'dokter', pin: sess.pin, profesional_id: sess.proId }); list = j.data.Booking; S.docList = list; if (j.data.Profesional.length) S.data.Profesional = j.data.Profesional; }
+    catch (e) { sessionStorage.removeItem(DOC_KEY); toast('Sesi dokter berakhir, silakan masuk lagi.'); return V.dokter(); }
+    const p = proBy(sess.proId) || { nama: '' };
+    const now = ymd();
+    const aktif = list.filter((b) => b.tanggal >= now).sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam));
+    const lewat = list.filter((b) => b.tanggal < now).sort((a, b) => (b.tanggal + b.jam).localeCompare(a.tanggal + a.jam));
+    const item = (b) => { const si = sesiInfo(b); const unread = b.pengirim_terakhir === 'pasien';
+      return `<a class="list-item" href="#/dokter/chat/${esc(b.id)}"><span class="icon-bubble">${ic(b.mode === 'offline' ? 'hospital' : 'video')}</span><div class="grow"><div class="t">${esc(b.nama_pasien)} ${unread ? '<span class="badge belum">Pesan baru</span>' : ''}</div>
+        <div class="s">${esc(fmtDM(si.start))} · ${esc(String(b.jam).split('-').map(jam).join('–'))} · ${esc(b.mode)}</div>${b.pesan_terakhir ? `<div class="s" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.pengirim_terakhir === 'dokter' ? 'Anda: ' : ''}${esc(b.pesan_terakhir)}</div>` : ''}</div><span class="chev">${ic('chev')}</span></a>`; };
+    render(`<div class="eyebrow">${esc(p.nama)}</div><h1 class="h-lg">Pasien Anda</h1>
+      <h2 class="h-md">Jadwal mendatang</h2><div class="stack">${aktif.length ? aktif.map(item).join('') : '<div class="empty">Belum ada jadwal.</div>'}</div>
+      ${lewat.length ? `<h2 class="h-md">Sesi sebelumnya</h2><div class="stack">${lewat.map(item).join('')}</div>` : ''}
+      <button class="btn ghost mt" onclick="location.reload()">Muat ulang</button>`);
+  };
+
+  V.dokterChat = async function (bookingId) {
+    const sess = docSess(); if (!sess || !API) return go('#/dokter');
+    tabbar('none');
+    render('<div class="empty">Memuat percakapan…</div>');
+    let b;
+    try { const j = await apiGet({ action: 'chat', booking_id: bookingId, pin: sess.pin }); b = j.data.booking; S.docMsgs[bookingId] = mergeMsgs([], j.data.messages); }
+    catch (e) { toast('Gagal memuat percakapan.'); return go('#/dokter'); }
+    const info = (S.docList || []).find((x) => x.id === bookingId);
+    chatRoom({
+      booking: b, me: 'dokter', pin: sess.pin, otherName: info ? info.nama_pasien : 'Pasien', otherRole: 'Pasien · konsultasi ' + b.mode, fallback: '#/dokter',
+      emptyText: 'Belum ada pesan dari pasien.',
+      messages: () => S.docMsgs[bookingId],
+      add: (row) => { S.docMsgs[bookingId].push(row); },
+      poll: async () => {
+        const last = S.docMsgs[bookingId].filter((m) => !m._pending).map((m) => m.created_at).sort().pop() || '';
+        const j = await apiGet({ action: 'chat', booking_id: b.id, pin: sess.pin, since: last });
+        mergeMsgs(S.docMsgs[bookingId], j.data.messages);
+      }
+    });
   };
 
   /* =================== Router =================== */
@@ -860,14 +1265,28 @@
     [/^\/riwayat$/, () => V.riwayat()],
     [/^\/insight$/, () => V.insight()],
     [/^\/profil$/, () => V.profil()],
-    [/^\/masuk$/, () => V.masuk()]
+    [/^\/chat\/(.+)$/, (m) => V.chat(m[1])]
+  ];
+  const DOC_ROUTES = [
+    [/^\/dokter$/, () => V.dokter()],
+    [/^\/dokter\/chat\/(.+)$/, (m) => V.dokterChat(m[1])]
   ];
   S.ui.navCount = 0;
   function route() {
     if (S.ui.cleanup) { S.ui.cleanup(); S.ui.cleanup = null; }
+    document.querySelectorAll('.sheet-wrap').forEach((x) => x.remove());
+    $('#view').classList.remove('chat-view');
     S.ui.navCount++;
     const path = decodeURIComponent((location.hash || '#/').slice(1));
-    if (!S.user) { if (path === '/masuk') return V.masuk(); return V.onboard(); }
+    for (const [re, fn] of DOC_ROUTES) { const m = path.match(re); if (m) return fn(m); }
+    if (!S.user) {
+      if (path === '/daftar') return V.daftar();
+      const rm = path.match(/^\/reset\/(.+)$/); if (rm) return V.reset(rm[1]);
+      if (path !== '/masuk') { history.replaceState(null, '', '#/masuk'); }
+      return V.masuk();
+    }
+    if (/^\/(masuk|daftar)$/.test(path)) { history.replaceState(null, '', '#/'); return V.home(); }
+    const rr = path.match(/^\/reset\/(.+)$/); if (rr) return V.reset(rr[1]);
     for (const [re, fn] of ROUTES) { const m = path.match(re); if (m) return fn(m); }
     V.home();
   }
@@ -876,5 +1295,5 @@
   restore();
   window.addEventListener('hashchange', route);
   route();
-  bootstrap().then(() => { if (API && S.user) route(); });
+  bootstrap().then(() => { if (API && S.user && !/^#\/(dokter|chat)/.test(location.hash)) route(); });
 })();

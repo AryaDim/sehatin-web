@@ -57,6 +57,20 @@ git push -u origin main
 | Pesanan_Obat | ubah kolom `status`: Dikonfirmasi → Disiapkan → Diantar → Sampai |
 | Laporan_Alamat | update `status` tindak lanjut |
 
+## Akun pengguna (v1.1)
+- Halaman **Masuk**, **Daftar**, **Lupa kata sandi** sesuai mockup 2.
+- Kata sandi disimpan sebagai *hash* (bukan teks asli) di tab **Users**; setiap login dapat token sesi (maks. 5 perangkat).
+- **Ingat saya** dicentang → tetap masuk walau browser ditutup. Tidak dicentang → keluar otomatis saat browser ditutup.
+- **Lupa kata sandi** mengirim email dari akun Google pemilik Apps Script (kuota ±100 email/hari) berisi tautan `/#/reset/...` (berlaku 1 jam).
+  Isi `SITE_URL` di `Code.gs` dengan alamat Netlify supaya tautannya selalu benar.
+
+## Ruang chat konsultasi
+- **Pasien:** Riwayat → kartu *Jadwal mendatang* → **Masuk ruang chat**. Ada emoji 😊, lampiran 📎 (PDF/JPG/PNG maks 5 MB), dan ⓘ informasi konsultasi.
+- Lampiran disimpan **privat** di Google Drive folder *SEHATIN Lampiran Chat* — hanya bisa dibuka pasien itu & dokter (lewat Apps Script, tidak ada link publik).
+- **Dokter:** buka `https://NAMA-WEB.netlify.app/#/dokter` → pilih dokter → PIN → pilih pasien → balas (bisa kirim lampiran juga).
+- PIN dokter: `const DOKTER_PIN = '2468';` di `Code.gs` — **ganti sebelum dipakai**.
+- Pesan baru dicek tiap ±4 detik. Status header: **Online** saat jam sesi berlangsung, selain itu *Terjadwal* / *Sesi selesai*.
+
 ## Catatan
 - `config.js` dengan `API_URL` kosong = **mode demo** (data cuma di browser). Bagus buat presentasi offline.
 - Login pakai **kode akun** (lihat Profil) — tanpa password. Cukup untuk prototipe/tugas, **bukan** untuk data pasien sungguhan:
