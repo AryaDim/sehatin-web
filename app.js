@@ -75,6 +75,8 @@
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     ticks: '<path d="m2 13 4 4 8-9"/><path d="m10 16 1 1 8-9"/>',
     leaf: '<path d="M5 19C5 10 11 5 20 4c-1 9-6 15-15 15z"/><path d="M5 19 13 11"/>',
+    pause: '<path d="M8 5v14M16 5v14"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
     speaker: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'
@@ -102,6 +104,7 @@
     });
     return rows;
   }
+  const LINK_KOMUNITAS = 'https://chat.whatsapp.com/KiEBFtuvmkJJajF50bPNbi'; // grup WhatsApp komunitas (dipakai kalau kolom link_wa kosong)
   const RULES = 'Jaga kerahasiaan cerita anggota.|Dengarkan tanpa menghakimi.|Jangan membagikan saran obat.|Hormati batas dan kenyamanan bersama.';
   function seedContent() {
     // Data dokter DUMMY (fiktif) — sama dengan seed di Code.gs, tanpa kolom akun
@@ -126,8 +129,8 @@
         { id: 'A03', kategori: 'Relasi', judul: 'Menjaga batas yang sehat', durasi: '6', ringkasan: 'Batas bukan tembok — batas adalah cara menjaga relasi tetap sehat.', kutipan: 'Berkata tidak pada satu hal berarti berkata ya pada dirimu.', isi: '## Apa itu batas yang sehat?\nBatas adalah aturan pribadi tentang apa yang nyaman dan tidak nyaman bagimu. Batas membantu orang lain memahami cara memperlakukanmu.\n\n## Mulai menetapkan batas\n1. Kenali situasi yang membuatmu lelah atau tidak nyaman.\n2. Sampaikan dengan kalimat "aku", misalnya "Aku butuh waktu istirahat malam ini."\n3. Konsisten, walau terasa canggung di awal.\n4. Hargai juga batas orang lain.', unggulan: 'FALSE' }
       ],
       Komunitas: [
-        { id: 'K01', nama: 'Jeda untuk diri', deskripsi: 'Mengelola stres & rutinitas', jadwal: 'Selasa · 19.00 WIB', link_wa: '', aturan: RULES, aktif: 'TRUE' },
-        { id: 'K02', nama: 'Bertumbuh bersama', deskripsi: 'Berbagi pengalaman dan saling mendukung', jadwal: 'Sabtu · 10.00 WIB', link_wa: '', aturan: RULES, aktif: 'TRUE' }
+        { id: 'K01', nama: 'Jeda untuk diri', deskripsi: 'Mengelola stres & rutinitas', jadwal: 'Selasa · 19.00 WIB', link_wa: LINK_KOMUNITAS, aturan: RULES, aktif: 'TRUE' },
+        { id: 'K02', nama: 'Bertumbuh bersama', deskripsi: 'Berbagi pengalaman dan saling mendukung', jadwal: 'Sabtu · 10.00 WIB', link_wa: LINK_KOMUNITAS, aturan: RULES, aktif: 'TRUE' }
       ]
     };
   }
@@ -578,24 +581,69 @@
       return;
     }
     const doc = proBy(bookings[0].profesional_id);
+    const pending = myRows('Pesanan_Obat').find((o) => o.status === 'Menunggu pembayaran' && new Date(o.bayar_batas) > new Date());
     const v = render(`<h1 class="h-lg">Obat dari dokter, langsung ke rumahmu.</h1>
-      <p class="sub">Instruksi obat diteruskan langsung oleh dokter. Kamu tidak perlu mengunggah atau melihat resep.</p>
-      <div class="card soft"><div class="eyebrow">Dokter yang menangani</div><div style="font-size:17px;font-weight:600">${esc(doc.nama)}</div><div class="small" style="color:var(--primary)">${esc(doc.peran)} · tindak lanjut konsultasi</div></div>
-      <div class="card mt-s"><div class="eyebrow muted">Paket perawatan</div><h3>Obat sesuai instruksi dokter</h3><div class="small">Isi resep dikelola oleh tim medis, tidak ditampilkan.</div></div>
+      <p class="sub">Resep dari psikiatermu sudah siap. Instruksi obat diteruskan langsung oleh dokter — kamu tidak perlu mengunggah resep.</p>
+      ${pending ? `<a class="note warn" href="#/bayar-obat/${esc(pending.id)}" style="margin-bottom:12px">${ic('clock')}<div><b>Ada pesanan obat yang belum dibayar.</b><br>Lanjutkan pembayaran pesanan #${esc(pending.id)} →</div></a>` : ''}
+      <div class="card soft"><div class="eyebrow">Resep dari</div><div style="font-size:17px;font-weight:600">${esc(doc.nama)}</div><div class="small" style="color:var(--primary)">${esc(doc.peran)} · tindak lanjut konsultasi</div></div>
+      <div class="card mt-s row" style="align-items:flex-start"><span class="icon-bubble">${ic('pill')}</span><div class="grow"><div class="eyebrow muted">Paket perawatan</div><h3>Obat sesuai resep dokter</h3><div class="small">Isi resep dikelola tim medis dan tidak ditampilkan demi privasi.</div></div></div>
       <div class="card mt-s addr"><div class="eyebrow">Alamat pengiriman</div>
-        <label class="field" style="margin:8px 0 0"><textarea class="textarea" id="alamat" style="min-height:90px" placeholder="Nama penerima · alamat lengkap · kode pos">${esc(S.user.alamat || '')}</textarea></label></div>
-      <p class="small mt-s">Pastikan alamat tujuan sudah sesuai.</p>
-      <div class="kv"><span>Total pesanan<br><small>Termasuk biaya pengiriman</small></span><b>${rupiah(CFG.HARGA_PAKET_OBAT || 165000)}</b></div>
-      <button class="btn" id="ok">Konfirmasi pesanan →</button>`);
-    $('#ok', v).onclick = () => {
+        <label class="field" style="margin:8px 0 0"><span class="sr-only">Alamat pengiriman</span><textarea class="textarea" id="alamat" style="min-height:90px" placeholder="Nama penerima · alamat lengkap · kode pos">${esc(S.user.alamat || '')}</textarea></label></div>
+      <div class="sum-card mt-s"><div class="eyebrow">Rincian harga</div>
+        <div class="kv2"><span>Harga obat (sesuai resep)</span><b>${rupiah(HARGA_OBAT)}</b></div>
+        <div class="kv2"><span>Biaya pengiriman</span><b>${rupiah(ONGKIR_OBAT)}</b></div>
+        <div class="kv2 total"><span>Total bayar</span><b>${rupiah(HARGA_OBAT + ONGKIR_OBAT)}</b></div></div>
+      <p class="small mt-s">Bayar lewat QRIS atau Virtual Account. Obat disiapkan apotek setelah pembayaran terverifikasi.</p>
+      <button class="btn mt" id="ok">Lanjut ke pembayaran →</button>`);
+    $('#ok', v).onclick = async () => {
       const alamat = $('#alamat', v).value.trim();
       if (alamat.length < 10) { toast('Isi alamat pengiriman dengan lengkap, ya.'); return; }
       if (alamat !== S.user.alamat) { S.user.alamat = alamat; persist(); patch('Users', S.user.user_id, { alamat, updated_at: nowIso() }, 'user_id'); }
-      const eta = new Date(Date.now() + 2 * 3600e3);
-      const row = add('Pesanan_Obat', { id: 'SHT-' + Date.now().toString().slice(-6), user_id: S.user.user_id, profesional_id: doc.id, paket: 'Obat sesuai instruksi dokter', alamat, total: CFG.HARGA_PAKET_OBAT || 165000, status: 'Dikonfirmasi', eta: `${hm(eta)}–${hm(new Date(eta.getTime() + 1800e3))} WIB`, waktu_dikonfirmasi: hm(), waktu_disiapkan: '', waktu_diantar: '', waktu_sampai: '', waktu_diterima: '', created_at: nowIso() });
-      logActivity('obat', 'Pengiriman obat', 'Pesanan #' + row.id, row.id);
-      go('#/lacak/' + row.id);
+      const btn = $('#ok', v); btn.disabled = true; btn.textContent = 'Memproses…';
+      let row = { id: 'SHT-' + Date.now().toString().slice(-6), user_id: S.user.user_id, profesional_id: doc.id, alamat, created_at: nowIso() };
+      try {
+        if (API) row = (await apiPost({ action: 'append', sheet: 'Pesanan_Obat', row })).data;
+        else Object.assign(row, { paket: 'Obat sesuai resep dokter', harga_obat: String(HARGA_OBAT), ongkir: String(ONGKIR_OBAT), total: String(HARGA_OBAT + ONGKIR_OBAT),
+          status: 'Menunggu pembayaran', bayar_batas: new Date(Date.now() + BATAS_BAYAR_MENIT * 60e3).toISOString(), eta: '',
+          waktu_dikonfirmasi: '', waktu_disiapkan: '', waktu_diantar: '', waktu_sampai: '', waktu_diterima: '' });
+      } catch (err) { btn.disabled = false; btn.textContent = 'Lanjut ke pembayaran →'; toast(err.message || 'Gagal membuat pesanan.'); return; }
+      S.data.Pesanan_Obat.push(row); persist();
+      logActivity('obat', 'Pesanan obat', 'Pesanan #' + row.id + ' · menunggu pembayaran', row.id);
+      go('#/bayar-obat/' + row.id);
     };
+  };
+
+  /* ---------- Pembayaran pesanan obat ---------- */
+  V.bayarObat = function (id) {
+    const o = myRows('Pesanan_Obat').find((x) => x.id === id);
+    if (!o) { toast('Pesanan tidak ditemukan.'); return go('#/riwayat'); }
+    if (o.status === 'Menunggu pembayaran' && o.bayar_batas && new Date(o.bayar_batas) < new Date()) { o.status = 'Kedaluwarsa'; persist(); }
+    if (['Menunggu pembayaran', 'Kedaluwarsa', 'Dibatalkan'].indexOf(o.status) < 0) return go('#/lacak/' + id);
+    const doc = proBy(o.profesional_id) || { nama: 'Dokter', peran: '' };
+    topbar({ title: 'Pembayaran obat', fallback: '#/riwayat' }); tabbar('home');
+    const ringkas = `<div class="card soft"><div class="eyebrow">Pesanan obat · #${esc(o.id)}</div><div style="font-size:16px;font-weight:600">Obat sesuai resep dokter</div><div class="small" style="color:var(--primary)">Resep dari ${esc(doc.nama)}</div></div>
+      <div class="mt-s">${addrCard(o, 'Dikirim ke')}</div>
+      <div class="sum-card mt-s"><div class="kv2"><span>Harga obat</span><b>${rupiah(o.harga_obat || HARGA_OBAT)}</b></div><div class="kv2"><span>Biaya pengiriman</span><b>${rupiah(o.ongkir || ONGKIR_OBAT)}</b></div>
+        <div class="kv2 total"><span>Total bayar</span><b>${rupiah(o.total)}</b></div></div>`;
+    if (o.status !== 'Menunggu pembayaran') {
+      render(`<div class="paid-banner fail">${ic('clock')}<div><b>${o.status === 'Kedaluwarsa' ? 'Waktu pembayaran habis' : 'Pesanan dibatalkan'}</b><span>Pesanan obat ini tidak diproses.</span></div></div>${ringkas}<a class="btn mt" href="#/obat">Buat pesanan obat lagi</a>`);
+      return;
+    }
+    const v = render(ringkas + payHTML('Batalkan pesanan obat'));
+    mountPay(v, {
+      id: o.id, amount: o.total, batas: o.bayar_batas,
+      successText: 'Apotek mulai menyiapkan obatmu.', nextLabel: 'Lacak pengiriman', next: () => go('#/lacak/' + o.id), reload: () => V.bayarObat(id),
+      cancelText: 'Pesanan obat ini tidak akan diproses.',
+      onExpired: () => { o.status = 'Kedaluwarsa'; persist(); toast('Waktu pembayaran habis.'); V.bayarObat(id); },
+      submit: async ({ file, dataUrl, hash, metode }) => {
+        if (API) return (await apiPost({ action: 'buktiObat', pesanan_id: o.id, tipe: file.type, data: dataUrl.split(',')[1], hash, metode })).data;
+        if (new Date(o.bayar_batas) < new Date()) throw new Error('Waktu pembayaran habis. Silakan buat pesanan obat lagi.');
+        const eta = new Date(Date.now() + 2 * 3600e3);
+        return { status: 'Dikonfirmasi', waktu_dikonfirmasi: hm(), eta: `${hm(eta)}–${hm(new Date(eta.getTime() + 1800e3))} WIB`, metode_bayar: metode, bukti_hash: hash, dibayar_at: nowIso() };
+      },
+      onPaid: (patchRow, metode) => { Object.assign(o, patchRow); persist(); logActivity('obat', 'Pembayaran obat berhasil', `Pesanan #${o.id} · ${rupiah(o.total)} · ${metode}`, o.id); },
+      cancel: async () => { if (API) await apiPost({ action: 'batalObat', pesanan_id: o.id }); o.status = 'Dibatalkan'; persist(); }
+    });
   };
 
   const ORDER_STEPS = [
@@ -609,6 +657,7 @@
 
   V.lacak = function (id) {
     const o = orderBy(id); if (!o) return go('#/riwayat');
+    if (['Menunggu pembayaran', 'Kedaluwarsa', 'Dibatalkan'].indexOf(o.status) >= 0) return V.bayarObat(id);
     topbar({ title: 'Lacak pengiriman', fallback: '#/riwayat' }); tabbar('home');
     const idx = Math.max(0, ORDER_STEPS.findIndex((s) => s[0] === o.status));
     const done = ['Diterima', 'Salah alamat'].includes(o.status);
@@ -731,17 +780,169 @@
     if (!S.ui['read_' + id]) { S.ui['read_' + id] = 1; logActivity('edukasi', 'Membaca artikel', a.judul, a.id); }
   };
 
+  /* =================== Musik penenang (dibuat langsung di browser, bebas hak cipta) =================== */
+  const TRACKS = [
+    { k: 'hujan', e: '🌧️', n: 'Hujan lembut', d: 'Rintik hujan yang menenangkan' },
+    { k: 'ombak', e: '🌊', n: 'Ombak pantai', d: 'Debur ombak perlahan' },
+    { k: 'pad', e: '🎹', n: 'Ambient tenang', d: 'Akor lembut yang mengalun' },
+    { k: 'mangkuk', e: '🔔', n: 'Mangkuk meditasi', d: 'Dentang mangkuk yang bergema' }
+  ];
+  const Music = { ctx: null, master: null, cur: null, track: null, vol: 0.6, endAt: 0, min: 0, endTimer: null, tick: null };
+
+  function musicCtx() {
+    if (!Music.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) throw new Error('Browser ini belum mendukung pemutar musik.');
+      Music.ctx = new AC();
+      Music.master = Music.ctx.createGain(); Music.master.gain.value = 0;
+      Music.master.connect(Music.ctx.destination);
+    }
+    if (Music.ctx.state === 'suspended') Music.ctx.resume();
+    return Music.ctx;
+  }
+  function noiseBuffer(ctx, type) {
+    const len = ctx.sampleRate * 4, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      if (type === 'brown') { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+      else { // pink (Paul Kellet)
+        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852;
+        b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+      }
+    }
+    return buf;
+  }
+  function loopNoise(ctx, type) { const s = ctx.createBufferSource(); s.buffer = noiseBuffer(ctx, type); s.loop = true; s.start(); return s; }
+  const filt = (ctx, type, f, q = 0.7) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; };
+
+  // Tiap lagu mengembalikan { stop() }
+  const BUILD = {
+    hujan(ctx, out) {
+      const n = loopNoise(ctx, 'pink'), hp = filt(ctx, 'highpass', 500), lp = filt(ctx, 'lowpass', 7000), g = ctx.createGain(); g.gain.value = 0.55;
+      n.connect(hp).connect(lp).connect(g).connect(out);
+      const r = loopNoise(ctx, 'brown'), rl = filt(ctx, 'lowpass', 350), rg = ctx.createGain(); rg.gain.value = 0.35;
+      r.connect(rl).connect(rg).connect(out);
+      const dropBuf = noiseBuffer(ctx, 'pink');
+      const drop = () => { // tetesan air
+        const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = dropBuf;
+        const bp = filt(ctx, 'bandpass', 2500 + Math.random() * 3500, 8), e = ctx.createGain();
+        e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.25 * Math.random(), t + 0.005); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+        s.connect(bp).connect(e).connect(out); s.start(t, Math.random() * 3, 0.08);
+      };
+      const iv = setInterval(drop, 90);
+      return { stop() { clearInterval(iv); n.stop(); r.stop(); } };
+    },
+    ombak(ctx, out) {
+      const n = loopNoise(ctx, 'pink'), lp = filt(ctx, 'lowpass', 900), g = ctx.createGain(); g.gain.value = 0.35;
+      const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.085; lg.gain.value = 0.32; lfo.connect(lg).connect(g.gain);
+      const lfo2 = ctx.createOscillator(), lg2 = ctx.createGain(); lfo2.frequency.value = 0.085; lg2.gain.value = 550; lfo2.connect(lg2).connect(lp.frequency);
+      n.connect(lp).connect(g).connect(out); lfo.start(); lfo2.start();
+      const b = loopNoise(ctx, 'brown'), bl = filt(ctx, 'lowpass', 200), bg = ctx.createGain(); bg.gain.value = 0.3; b.connect(bl).connect(bg).connect(out);
+      return { stop() { n.stop(); b.stop(); lfo.stop(); lfo2.stop(); } };
+    },
+    pad(ctx, out) {
+      const CH = [[220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 392], [164.81, 196, 246.94, 329.63]]; // Am7 · Fmaj7 · G · Em
+      const lp = filt(ctx, 'lowpass', 1600), dl = ctx.createDelay(1), fb = ctx.createGain(), wet = ctx.createGain();
+      dl.delayTime.value = 0.42; fb.gain.value = 0.38; wet.gain.value = 0.35;
+      lp.connect(out); lp.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(out);
+      let i = 0, oscs = [];
+      const play = () => {
+        const t = ctx.currentTime;
+        CH[i++ % CH.length].forEach((f, k) => [0, 3].forEach((det) => {
+          const o = ctx.createOscillator(), e = ctx.createGain();
+          o.type = det ? 'sine' : 'triangle'; o.frequency.value = f * (k === 0 ? 0.5 : 1); o.detune.value = det;
+          e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.045, t + 3); e.gain.setValueAtTime(0.045, t + 7); e.gain.linearRampToValueAtTime(0, t + 10.5);
+          o.connect(e).connect(lp); o.start(t); o.stop(t + 11); oscs.push(o);
+        }));
+        oscs = oscs.slice(-40);
+      };
+      play(); const iv = setInterval(play, 8000);
+      return { stop() { clearInterval(iv); oscs.forEach((o) => { try { o.stop(); } catch (e) { /* sudah berhenti */ } }); } };
+    },
+    mangkuk(ctx, out) {
+      const P = [[1, 1], [2.71, 0.5], [5.12, 0.25], [8.4, 0.1]], BASE = [196, 220, 174.61];
+      let oscs = [];
+      const strike = () => {
+        const t = ctx.currentTime, f = BASE[Math.floor(Math.random() * BASE.length)];
+        P.forEach(([m, a]) => [0, 1.6].forEach((beat) => {
+          const o = ctx.createOscillator(), e = ctx.createGain();
+          o.frequency.value = f * m + beat;
+          e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.09 * a, t + 0.015); e.gain.exponentialRampToValueAtTime(0.0001, t + 9 / Math.sqrt(m));
+          o.connect(e).connect(out); o.start(t); o.stop(t + 10); oscs.push(o);
+        }));
+        oscs = oscs.slice(-48);
+      };
+      strike(); const iv = setInterval(strike, 7000);
+      return { stop() { clearInterval(iv); oscs.forEach((o) => { try { o.stop(); } catch (e) { /* sudah berhenti */ } }); } };
+    }
+  };
+
+  function musicPlay(k) {
+    let ctx; try { ctx = musicCtx(); } catch (e) { toast(e.message); return; }
+    musicStop(true);
+    Music.cur = BUILD[k](ctx, Music.master); Music.track = k;
+    Music.master.gain.cancelScheduledValues(ctx.currentTime);
+    Music.master.gain.setTargetAtTime(Music.vol, ctx.currentTime, 0.6); // fade in
+    musicUI();
+  }
+  function musicStop(quick) {
+    clearTimeout(Music.endTimer); Music.endAt = 0; Music.min = 0;
+    if (!Music.cur) { musicUI(); return; }
+    const cur = Music.cur, ctx = Music.ctx;
+    Music.cur = null; Music.track = null;
+    if (quick) cur.stop(); else { Music.master.gain.setTargetAtTime(0, ctx.currentTime, 0.5); setTimeout(() => { cur.stop(); }, 1800); }
+    musicUI();
+  }
+  function musicTimer(min) {
+    clearTimeout(Music.endTimer); Music.endAt = 0; Music.min = min;
+    if (min) { Music.endAt = Date.now() + min * 60e3; Music.endTimer = setTimeout(() => { musicStop(); toast('Waktu musik selesai. Semoga lebih tenang 💙'); }, min * 60e3); }
+    musicUI();
+  }
+  function musicVolume(v) { Music.vol = v; if (Music.ctx && Music.cur) Music.master.gain.setTargetAtTime(v, Music.ctx.currentTime, 0.1); }
+  const trackBy = (k) => TRACKS.find((t) => t.k === k);
+  const sisa = () => { const l = Math.max(0, Music.endAt - Date.now()); return `${Math.floor(l / 60000)}:${pad(Math.floor(l / 1000) % 60)}`; };
+
+  // Pemutar mini yang tetap tampil di semua halaman selama musik diputar
+  function musicUI() {
+    let bar = $('#mini-player');
+    if (!Music.track) { if (bar) bar.remove(); clearInterval(Music.tick); Music.tick = null; }
+    else {
+      if (!bar) { bar = document.createElement('div'); bar.id = 'mini-player'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Pemutar musik'); document.body.appendChild(bar); }
+      const t = trackBy(Music.track);
+      bar.innerHTML = `<span class="mp-eq" aria-hidden="true"><i></i><i></i><i></i></span><a href="#/meditasi" class="grow"><b>${t.e} ${esc(t.n)}</b><small id="mp-sub">${Music.endAt ? 'Berhenti dalam ' + sisa() : 'Sedang diputar'}</small></a>
+        <button id="mp-stop" aria-label="Hentikan musik">${ic('stop')}</button>`;
+      $('#mp-stop', bar).onclick = () => musicStop();
+      if (!Music.tick) Music.tick = setInterval(() => { const s = $('#mp-sub'); if (s && Music.endAt) s.textContent = 'Berhenti dalam ' + sisa(); }, 1000);
+    }
+    const box = $('#music'); if (box) drawMusicBox(box);
+  }
+  function drawMusicBox(box) {
+    box.innerHTML = `<div class="row between"><h2 class="h-md" style="margin:0">Musik penenang</h2>${Music.track ? '<span class="badge">● Diputar</span>' : ''}</div>
+      <p class="small" style="margin:6px 0 14px">Putar sambil latihan napas atau sebelum tidur. Musik tetap berjalan saat kamu pindah halaman.</p>
+      <div class="tracks">${TRACKS.map((t) => { const on = Music.track === t.k; return `<button class="track ${on ? 'on' : ''}" data-k="${t.k}" aria-pressed="${on}" aria-label="${on ? 'Jeda' : 'Putar'} ${esc(t.n)}">
+        <span class="te" aria-hidden="true">${t.e}</span><span class="grow"><b>${esc(t.n)}</b><small>${esc(t.d)}</small></span><span class="tp">${ic(on ? 'pause' : 'play')}</span></button>`; }).join('')}</div>
+      <label class="vol"><span>${ic('speaker')}<span class="sr-only">Volume</span></span><input type="range" id="vol" min="0" max="1" step="0.05" value="${Music.vol}" aria-label="Volume musik"></label>
+      <div class="chips-row" role="group" aria-label="Pengatur waktu tidur">${[0, 5, 15, 30].map((m) => `<button class="fchip ${Music.min === m ? 'on' : ''}" data-m="${m}">${m ? m + ' menit' : 'Tanpa batas'}</button>`).join('')}</div>`;
+    box.querySelectorAll('.track').forEach((b) => (b.onclick = () => (Music.track === b.dataset.k ? musicStop() : musicPlay(b.dataset.k))));
+    $('#vol', box).oninput = (e) => musicVolume(Number(e.target.value));
+    box.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { if (!Music.track) { toast('Pilih musik dulu, ya.'); return; } musicTimer(Number(b.dataset.m)); }));
+  }
+
   V.meditasi = function () {
     topbar({ title: 'Jeda untuk dirimu' }); tabbar('home');
     const first = S.data.Artikel[0];
-    render(`<h1 class="h-xl" style="margin-bottom:6px">Kembali ke saat ini.</h1>
+    const v = render(`<h1 class="h-xl" style="margin-bottom:6px">Kembali ke saat ini.</h1>
       <p class="sub">Tidak perlu sempurna. Cukup hadir dan bernapas.</p>
       <div class="breath-preview"><div class="eyebrow">Latihan napas terpandu</div>
         <div class="breath-wrap" style="margin:26px 0 20px"><div class="breath-outer"><div class="breath-mid"><div class="breath-core"><div>${ic('lotus').replace('class="i"', 'class="i" style="width:34px;height:34px"')}<div style="font-weight:600;margin-top:4px">Tenang</div></div></div></div></div></div>
         <p class="center link" style="font-size:12.5px;font-weight:500">Tarik 4 dtk · tahan 4 dtk · hembus 6 dtk</p></div>
       <a class="btn mt" href="#/napas">Mulai latihan napas</a>
       <p class="small mt">Ikuti ritme yang nyaman untukmu.<br>Hentikan latihan jika kamu merasa pusing.</p>
-      ${first ? `<a class="list-item mt" href="#/artikel/${first.id}"><span style="color:var(--primary)">${ic('play')}</span><div class="grow t" style="font-weight:500">Jeda singkat untuk pikiranmu</div></a>` : ''}`);
+      ${first ? `<a class="list-item mt" href="#/artikel/${first.id}"><span style="color:var(--primary)">${ic('play')}</span><div class="grow t" style="font-weight:500">Jeda singkat untuk pikiranmu</div></a>` : ''}
+      <section id="music" class="music-box mt-l" aria-label="Musik penenang"></section>`);
+    drawMusicBox($('#music', v));
   };
 
   V.napas = function () {
@@ -795,16 +996,18 @@
     const k = S.data.Komunitas.find((x) => x.id === id); if (!k) return go('#/komunitas');
     topbar({ title: 'Ruang bertumbuh', fallback: '#/komunitas' }); tabbar('home');
     const rules = String(k.aturan || RULES).split('|').filter(Boolean);
+    const link = k.link_wa || LINK_KOMUNITAS;
     const v = render(`<h1 class="h-xl">Ruang yang aman dimulai dari kita.</h1>
       <p class="link" style="font-size:13px">${esc(k.nama)} · ${esc(k.jadwal)}</p>
       <div class="card mt"><h3 style="font-size:18px">Sebelum bergabung</h3><ul class="rules">${rules.map((r, i) => `<li><b>${pad(i + 1)}</b>${esc(r)}</li>`).join('')}</ul></div>
       <label class="row mt" style="font-size:13.5px;color:var(--ink-2)"><input type="checkbox" id="agree" style="width:18px;height:18px;accent-color:var(--primary)"> Saya setuju dengan aturan komunitas.</label>
-      ${k.link_wa ? '<button class="btn mt" id="join" disabled>Gabung via WhatsApp</button>' : '<div class="note mt">' + ic('shield') + '<div>Tautan grup belum tersedia. Admin akan menambahkannya di spreadsheet (kolom link_wa).</div></div>'}
+      <button class="btn mt" id="join" disabled>Gabung via WhatsApp</button>
+      <p class="small center mt-s">Centang persetujuan dulu untuk membuka grup WhatsApp.</p>
       <a class="btn ghost" href="#/komunitas" style="margin-top:12px">Kembali ke komunitas</a>`);
     const j = $('#join', v);
     if (j) {
       $('#agree', v).onchange = (e) => (j.disabled = !e.target.checked);
-      j.onclick = () => { logActivity('komunitas', 'Gabung komunitas', k.nama, k.id); window.open(k.link_wa, '_blank', 'noopener'); };
+      j.onclick = () => { logActivity('komunitas', 'Gabung komunitas', k.nama, k.id); window.open(link, '_blank', 'noopener'); };
     }
   };
 
@@ -1168,6 +1371,7 @@
   /* =================== Konsultasi: tarif, kuota, lokasi =================== */
   const TARIF = { online: { harga: 25000, durasi: 30 }, offline: { harga: 180000, durasi: 50 } };
   const GRATIS_PERCOBAAN = 3, GRATIS_BULANAN = 1, BATAS_BAYAR_MENIT = 60;
+  const HARGA_OBAT = 150000, ONGKIR_OBAT = 15000; // sama dengan Code.gs (server yang menentukan)
   const DEFAULT_POS = { lat: -6.2886, lng: 106.7179, label: 'Tangerang Selatan', source: 'default' };
   const BATAL = ['Dibatalkan', 'Kedaluwarsa'];
   const addMin = (hhmm, m) => { const [h, mm] = String(hhmm).split(':').map(Number); const t = h * 60 + mm + m; return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
@@ -1384,27 +1588,50 @@
       return;
     }
 
-    const st = { tab: 'qris', bank: 'BCA', file: null, img: null };
-    const v = render(`${profile}
+    const v = render(profile + payHTML('Batalkan pesanan'));
+    mountPay(v, {
+      id: b.id, amount: b.biaya, batas: b.bayar_batas,
+      successText: 'Jadwalmu sudah terkonfirmasi.', nextLabel: 'Lihat pesanan', next: () => V.bayar(id), reload: () => V.bayar(id),
+      cancelText: `Jadwal ${si.label} akan dilepas untuk pasien lain.`,
+      onExpired: () => { expireLocal(); toast('Waktu pembayaran habis. Jadwal dilepas.'); V.bayar(id); },
+      onStale: () => expireLocal(),
+      submit: async ({ file, dataUrl, hash, metode }) => {
+        if (API) return (await apiPost({ action: 'bukti', booking_id: b.id, tipe: file.type, data: dataUrl.split(',')[1], hash, metode })).data;
+        if (new Date(b.bayar_batas) < new Date()) throw new Error('Waktu pembayaran habis. Jadwal sudah dilepas — silakan pilih jadwal lagi.');
+        return { status: 'Terjadwal', metode_bayar: metode, bukti_hash: hash, dibayar_at: nowIso() };
+      },
+      onPaid: (patchRow, metode) => { Object.assign(b, patchRow); persist(); logActivity('konsul', 'Pembayaran berhasil', `${p.nama} · ${rupiah(b.biaya)} · ${metode}`, b.id); },
+      cancel: async () => {
+        if (API) await apiPost({ action: 'batal', booking_id: b.id });
+        b.status = 'Dibatalkan'; const j = S.data.Jadwal.find((x) => x.id === b.jadwal_id); if (j) j.status = 'tersedia'; persist();
+      }
+    });
+  };
+
+  /* ---------- Panel pembayaran (QRIS / VA dummy + bukti) — dipakai konsultasi & obat ---------- */
+  const payHTML = (cancelLabel) => `
       <div class="pay-timer" id="timer">${ic('clock')}<span>Selesaikan pembayaran dalam <b id="cd">--:--</b></span></div>
       <h2 class="h-md">Metode pembayaran</h2>
-      <div class="seg"><button data-t="qris" class="on">QRIS</button><button data-t="va">Virtual Account</button></div>
+      <div class="seg" role="tablist"><button data-t="qris" class="on" role="tab">QRIS</button><button data-t="va" role="tab">Virtual Account</button></div>
       <div id="pay" class="mt-s"></div>
       <h2 class="h-md">Bukti pembayaran</h2>
-      <label class="drop" id="drop"><input type="file" id="bf" accept="image/png,image/jpeg,image/webp" hidden>
+      <label class="drop" id="drop"><input type="file" id="bf" accept="image/png,image/jpeg,image/webp" aria-label="Unggah bukti pembayaran">
         <div id="dropin">${ic('image')}<b>Unggah bukti pembayaran</b><span>Foto/screenshot JPG atau PNG · maks 5 MB<br>Pastikan nominal & waktu transaksi terlihat jelas</span></div></label>
       <button class="btn mt" id="kirim" disabled>Kirim &amp; verifikasi</button>
-      <button class="btn ghost" id="batal">Batalkan pesanan</button>
-      <p class="small center mt">Prototipe: QRIS & VA di atas adalah <b>dummy</b> — jangan transfer uang sungguhan.</p>`);
+      <button class="btn ghost" id="batal">${cancelLabel}</button>
+      <p class="small center mt">Prototipe: QRIS & VA di atas adalah <b>dummy</b> — jangan transfer uang sungguhan.</p>`;
+
+  function mountPay(v, cfg) {
+    const st = { tab: 'qris', bank: 'BCA', file: null, img: null };
+    const amount = rupiah(cfg.amount);
     const drawPay = () => {
-      v.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x.dataset.t === st.tab));
-      const amount = rupiah(b.biaya);
+      v.querySelectorAll('[data-t]').forEach((x) => { x.classList.toggle('on', x.dataset.t === st.tab); x.setAttribute('aria-selected', x.dataset.t === st.tab); });
       if (st.tab === 'qris') {
         $('#pay', v).innerHTML = `<div class="qris-card"><div class="qris-top"><b>QRIS</b><span>DUMMY</span></div>
-          <div class="qris-m">SEHATIN GROUP</div><div class="small">NMID: ID10DUMMY${esc(b.id.slice(-6))}</div>${fakeQR(b.id)}
+          <div class="qris-m">SEHATIN GROUP</div><div class="small">NMID: ID10DUMMY${esc(cfg.id.slice(-6))}</div>${fakeQR(cfg.id)}
           <div class="qris-amt">${amount}</div><div class="small">Pindai dengan aplikasi e-wallet / m-banking (simulasi)</div></div>`;
       } else {
-        const kode = BANKS.find((x) => x[0] === st.bank)[1]; const no = vaNumber(b.id, kode);
+        const kode = BANKS.find((x) => x[0] === st.bank)[1]; const no = vaNumber(cfg.id, kode);
         $('#pay', v).innerHTML = `<div class="chips-row">${BANKS.map(([n]) => `<button class="fchip ${st.bank === n ? 'on' : ''}" data-bank="${n}">${n}</button>`).join('')}</div>
           <div class="va-card"><div class="small">Nomor Virtual Account ${esc(st.bank)} (dummy)</div><div class="va-no">${no.replace(/(\d{4})(?=\d)/g, '$1 ')}</div>
           <button class="btn ghost sm" id="copy">${ic('file')} Salin nomor</button>
@@ -1419,8 +1646,8 @@
 
     // hitung mundur batas bayar
     const tick = () => {
-      const left = new Date(b.bayar_batas) - Date.now();
-      if (left <= 0) { clearInterval(timer); expireLocal(); toast('Waktu pembayaran habis. Jadwal dilepas.'); return V.bayar(id); }
+      const left = new Date(cfg.batas) - Date.now();
+      if (left <= 0) { clearInterval(timer); cfg.onExpired(); return; }
       $('#cd', v).textContent = `${pad(Math.floor(left / 60000))}:${pad(Math.floor(left / 1000) % 60)}`;
       $('#timer', v).classList.toggle('warn', left < 5 * 60e3);
     };
@@ -1436,14 +1663,14 @@
       if (f.size > 5 * 1024 * 1024) return reset('Ukuran gambar maksimal 5 MB.');
       try { st.img = await readImage(f); } catch (e) { return reset(e.message); }
       st.file = f;
-      $('#dropin', v).innerHTML = `<img src="${st.img.url}" alt="Pratinjau bukti"><b>${esc(f.name)}</b><span>${fileSize(f.size)} · ${st.img.w}×${st.img.h}px · ketuk untuk ganti</span>`;
+      $('#dropin', v).innerHTML = `<img src="${st.img.url}" alt="Pratinjau bukti pembayaran"><b>${esc(f.name)}</b><span>${fileSize(f.size)} · ${st.img.w}×${st.img.h}px · ketuk untuk ganti</span>`;
       $('#drop', v).classList.add('has');
       $('#kirim', v).disabled = false;
     };
     $('#kirim', v).onclick = async () => {
       if (!st.file) return;
-      const steps = ['Membaca bukti pembayaran', `Mencocokkan nominal ${rupiah(b.biaya)}`, 'Memeriksa rekening tujuan SEHATIN GROUP'];
-      const sh = openSheet(`<h3>Memverifikasi pembayaran…</h3><ul class="verify">${steps.map((s, i) => `<li data-i="${i}"><i></i>${esc(s)}</li>`).join('')}</ul><div id="vres"></div>`);
+      const steps = ['Membaca bukti pembayaran', `Mencocokkan nominal ${amount}`, 'Memeriksa rekening tujuan SEHATIN GROUP'];
+      const sh = openSheet(`<h3>Memverifikasi pembayaran…</h3><ul class="verify" aria-live="polite">${steps.map((s, i) => `<li data-i="${i}"><i></i>${esc(s)}</li>`).join('')}</ul><div id="vres" aria-live="assertive"></div>`);
       sh.el.onclick = null; // jangan tertutup saat diproses
       const mark = (i, cls) => { const li = sh.el.querySelector(`[data-i="${i}"]`); if (li) li.className = cls; };
       const fail = (msg) => {
@@ -1459,38 +1686,28 @@
         mark(0, 'done'); mark(1, 'run');
         const dataUrl = await readB64(st.file);
         const hash = await sha(dataUrl);
-        if (!API && myRows('Booking').some((x) => x.bukti_hash === hash && x.id !== b.id)) { await wait(700); mark(1, 'bad'); return fail('Bukti pembayaran ini sudah pernah dipakai untuk pesanan lain.'); }
+        if (!API && [...myRows('Booking'), ...myRows('Pesanan_Obat')].some((x) => x.bukti_hash === hash && x.id !== cfg.id)) { await wait(700); mark(1, 'bad'); return fail('Bukti pembayaran ini sudah pernah dipakai untuk pesanan lain.'); }
         const metode = st.tab === 'qris' ? 'QRIS' : 'VA ' + st.bank;
-        let patchRow;
-        if (API) {
-          const [j] = await Promise.all([apiPost({ action: 'bukti', booking_id: b.id, tipe: st.file.type, data: dataUrl.split(',')[1], hash, metode }), wait(900)]);
-          patchRow = j.data;
-        } else {
-          await wait(900);
-          if (new Date(b.bayar_batas) < new Date()) throw new Error('Waktu pembayaran habis. Jadwal sudah dilepas — silakan pilih jadwal lagi.');
-          patchRow = { status: 'Terjadwal', metode_bayar: metode, bukti_hash: hash, dibayar_at: nowIso() };
-        }
+        const [patchRow] = await Promise.all([cfg.submit({ file: st.file, dataUrl, hash, metode }), wait(900)]);
         mark(1, 'done'); mark(2, 'run'); await wait(800); mark(2, 'done');
-        Object.assign(b, patchRow); persist();
-        logActivity('konsul', 'Pembayaran berhasil', `${p.nama} · ${rupiah(b.biaya)} · ${metode}`, b.id);
-        $('#vres', sh.el).innerHTML = `<div class="paid-banner mt">${ic('check')}<div><b>Pembayaran terverifikasi</b><span>Jadwalmu sudah terkonfirmasi.</span></div></div><button class="btn mt" id="vok">Lihat pesanan</button>`;
-        $('#vok', sh.el).onclick = () => { sh.close(); V.bayar(id); };
+        cfg.onPaid(patchRow, metode);
+        $('#vres', sh.el).innerHTML = `<div class="paid-banner mt">${ic('check')}<div><b>Pembayaran terverifikasi</b><span>${esc(cfg.successText)}</span></div></div><button class="btn mt" id="vok">${esc(cfg.nextLabel)}</button>`;
+        $('#vok', sh.el).onclick = () => { sh.close(); cfg.next(); };
       } catch (err) {
         sh.el.querySelectorAll('li.run').forEach((li) => { li.className = 'bad'; });
         fail(err.message || 'Terjadi kesalahan, coba lagi.');
-        if (/habis|dibatalkan|lunas/i.test(err.message || '')) { expireLocal(); $('#vclose', sh.el).textContent = 'Tutup'; $('#vclose', sh.el).onclick = () => { sh.close(); V.bayar(id); }; }
+        if (/habis|dibatalkan|lunas/i.test(err.message || '')) { cfg.onStale && cfg.onStale(); $('#vclose', sh.el).textContent = 'Tutup'; $('#vclose', sh.el).onclick = () => { sh.close(); cfg.reload(); }; }
       }
     };
     $('#batal', v).onclick = () => {
-      const sh = openSheet(`<h3>Batalkan pesanan?</h3><p class="small" style="font-size:13.5px;margin-bottom:18px">Jadwal ${esc(si.label)} akan dilepas untuk pasien lain.</p>
+      const sh = openSheet(`<h3>Batalkan pesanan?</h3><p class="small" style="font-size:13.5px;margin-bottom:18px">${esc(cfg.cancelText)}</p>
         <button class="btn pill" id="yes">Ya, batalkan</button><button class="btn ghost" data-close>Kembali</button>`);
       $('#yes', sh.el).onclick = async () => {
-        try { if (API) await apiPost({ action: 'batal', booking_id: b.id }); } catch (e) { toast(e.message); return; }
-        b.status = 'Dibatalkan'; const j = S.data.Jadwal.find((x) => x.id === b.jadwal_id); if (j) j.status = 'tersedia'; persist();
-        sh.close(); toast('Pesanan dibatalkan.'); V.bayar(id);
+        try { await cfg.cancel(); } catch (e) { toast(e.message); return; }
+        sh.close(); toast('Pesanan dibatalkan.'); cfg.reload();
       };
     };
-  };
+  }
 
   /* ---------- Panggilan (tampilan seperti WA, hanya sampai berdering) ---------- */
   function startCall(o) {
@@ -1647,7 +1864,8 @@
     [/^\/insight$/, () => V.insight()],
     [/^\/profil$/, () => V.profil()],
     [/^\/chat\/(.+)$/, (m) => V.chat(m[1])],
-    [/^\/bayar\/(.+)$/, (m) => V.bayar(m[1])]
+    [/^\/bayar\/(.+)$/, (m) => V.bayar(m[1])],
+    [/^\/bayar-obat\/(.+)$/, (m) => V.bayarObat(m[1])]
   ];
   const DOC_ROUTES = [
     [/^\/dokter$/, () => V.dokter()],

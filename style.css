@@ -465,3 +465,37 @@ s { color: var(--muted); font-weight: 500; font-size: .85em; }
 .call-btns button.on svg.i { background: #fff; color: #0E1B33; }
 .call-btns button small { font-size: 10.5px; opacity: .75; }
 .call-btns button.end svg.i { background: #E5373B; color: #fff; transform: rotate(135deg); }
+
+/* =========================================================
+   v1.3 — Musik penenang, aksesibilitas dasar
+   ========================================================= */
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.drop { position: relative; }
+.drop input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.drop:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+a.note { color: inherit; }
+.music-box { background: #fff; border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.tracks { display: grid; gap: 10px; }
+.track { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--primary-softer); border: 2px solid transparent; }
+.track .te { font-size: 26px; width: 42px; height: 42px; display: grid; place-items: center; background: #fff; border-radius: 12px; flex: none; }
+.track b { display: block; font-size: 14.5px; } .track small { font-size: 12px; color: var(--muted); }
+.track .tp { width: 38px; height: 38px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; flex: none; }
+.track .tp svg.i { width: 18px; height: 18px; }
+.track.on { border-color: var(--primary); background: #fff; }
+.vol { display: flex; align-items: center; gap: 12px; margin-top: 16px; color: var(--primary); }
+.vol input { flex: 1; accent-color: var(--primary); height: 28px; }
+#mini-player { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + 10px); z-index: 35; width: calc(100% - 24px); max-width: 416px;
+  display: flex; align-items: center; gap: 12px; background: var(--ink); color: #fff; border-radius: 16px; padding: 10px 10px 10px 16px; box-shadow: 0 10px 30px rgba(22, 38, 74, .3); }
+@media (min-width: 480px) { #mini-player { bottom: calc(var(--tabbar-h) + 34px); } }
+#mini-player .grow { flex: 1; min-width: 0; color: #fff; }
+#mini-player b { display: block; font-size: 13.5px; } #mini-player small { font-size: 11px; opacity: .7; }
+#mini-player button { width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, .14); color: #fff; display: grid; place-items: center; }
+#mini-player button svg.i { width: 18px; height: 18px; }
+.mp-eq { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+.mp-eq i { width: 3px; background: #8FB3FF; border-radius: 2px; animation: eq 1s ease-in-out infinite; }
+.mp-eq i:nth-child(2) { animation-delay: .2s; } .mp-eq i:nth-child(3) { animation-delay: .4s; }
+@keyframes eq { 0%, 100% { height: 4px; } 50% { height: 18px; } }
+body:has(.composer2) #mini-player { bottom: calc(var(--tabbar-h) + 80px); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+body:has(#mini-player) .view { padding-bottom: calc(var(--tabbar-h) + 110px); }

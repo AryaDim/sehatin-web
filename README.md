@@ -64,6 +64,11 @@ git push -u origin main
 - **Lupa kata sandi** mengirim email dari akun Google pemilik Apps Script (kuota ±100 email/hari) berisi tautan `/#/reset/...` (berlaku 1 jam).
   Isi `SITE_URL` di `Code.gs` dengan alamat Netlify supaya tautannya selalu benar.
 
+## Update v1.3
+- **Pesan obat:** setelah konsultasi psikiater → rincian harga (obat Rp150.000 + ongkir Rp15.000) → bayar QRIS/VA dummy + bukti → apotek menyiapkan → lacak. Harga diatur di `Code.gs` (`HARGA_OBAT`, `ONGKIR_OBAT`).
+- **Komunitas:** tombol gabung membuka grup WhatsApp (kolom `link_wa` di tab Komunitas; kalau kosong pakai `LINK_KOMUNITAS`).
+- **Meditasi:** 4 musik penenang (hujan, ombak, ambient, mangkuk meditasi) yang dibuat langsung di browser — tanpa file audio & bebas hak cipta. Ada volume, timer tidur, dan pemutar mini di semua halaman.
+
 ## Konsultasi online & offline (v1.2)
 | | Online | Offline |
 |---|---|---|
