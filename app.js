@@ -75,6 +75,10 @@
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     ticks: '<path d="m2 13 4 4 8-9"/><path d="m10 16 1 1 8-9"/>',
     leaf: '<path d="M5 19C5 10 11 5 20 4c-1 9-6 15-15 15z"/><path d="M5 19 13 11"/>',
+    a11y: '<circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1M12 9.5V14m0 0-3 6.5M12 14l3 6.5"/>',
+    ear: '<path d="M7 9a5 5 0 0 1 10 0c0 3-2.5 4-3.2 6-.5 1.6-1.5 3-3.3 3A2.5 2.5 0 0 1 8 15.5"/><path d="M10 9a2 2 0 0 1 4 0c0 1.3-1.2 1.6-1.5 2.6"/>',
+    hand: '<path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5V4a1.5 1.5 0 0 1 3 0v7m0-5.5a1.5 1.5 0 0 1 3 0V13c0 4-2.5 7-6.5 7-3 0-4.5-1.5-6-4l-2-3.5a1.4 1.4 0 0 1 2.3-1.6L8 13"/>',
+    brain: '<path d="M9.5 4A2.5 2.5 0 0 0 7 6.5 3 3 0 0 0 4.5 10a3 3 0 0 0 .5 5.5A3 3 0 0 0 9.5 20V4zM14.5 4A2.5 2.5 0 0 1 17 6.5a3 3 0 0 1 2.5 3.5 3 3 0 0 1-.5 5.5 3 3 0 0 1-4.5 4.5V4z"/>',
     pause: '<path d="M8 5v14M16 5v14"/>',
     stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
     speaker: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
@@ -231,6 +235,7 @@
   let toastTimer;
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    if (typeof A11Y !== 'undefined' && A11Y.suara) speak(msg);
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
   }
   function go(h) { location.hash = h; }
@@ -259,6 +264,7 @@
     if (active === 'none') { el.style.display = 'none'; return; }
     el.style.display = '';
     const t = (k, href, icon, label) => `<a href="${href}" class="${active === k ? 'on' : ''}">${ic(icon)}<span>${label}</span></a>`;
+    el.setAttribute('aria-label', 'Menu utama');
     el.innerHTML = t('home', '#/', 'home', 'Beranda') + t('riwayat', '#/riwayat', 'history', 'Riwayat') +
       `<a href="#/seno" class="seno"><span class="fab">${ic('seno')}</span><span>Seno</span></a>` +
       t('insight', '#/insight', 'chart', 'Insight') + t('profil', '#/profil', 'user', 'Profil');
@@ -353,7 +359,7 @@
   V.masuk = function () {
     topbar('none'); tabbar('none');
     const remembered = (() => { try { return localStorage.getItem('sehatin_last_email') || ''; } catch (e) { return ''; } })();
-    const v = render(authShell(`<form class="auth-card" id="f" novalidate>
+    const v = render(authShell(`${a11yBanner()}<form class="auth-card" id="f" novalidate>
         <h1>Selamat Datang Kembali!</h1><p class="auth-sub">Temukan ruang aman untuk memahami dan merawat kesehatan mentalmu.</p>
         ${inField('mail', 'email', 'Alamat Email', 'email', 'Masukkan email kamu', `autocomplete="email" required value="${esc(remembered)}"`)}
         ${inField('lock', 'password', 'Kata Sandi', 'password', 'Masukkan kata sandi', 'autocomplete="current-password" required')}
@@ -362,7 +368,7 @@
       </form>
       <p class="auth-alt">Belum punya akun? <a href="#/daftar">Daftar sekarang</a></p>
       ${API ? '' : '<p class="small center">Mode demo — akun tersimpan di browser ini saja.</p>'}`));
-    wireEyes(v);
+    wireEyes(v); wireBanner(v);
     $('#lupa', v).onclick = () => lupaSheet($('input[name=email]', v).value);
     $('#f', v).onsubmit = async (e) => {
       e.preventDefault();
@@ -963,6 +969,7 @@
       $('#ph', v).textContent = t; $('#hint', v).textContent = h; left = d; $('#n', v).textContent = left;
       mid.style.setProperty('--dur', d + 's');
       mid.classList.toggle('big', big);
+      cue('phase'); if (A11Y.suara) speak(`${t}, ${d} detik`);
     };
     setPhase();
     const timer = setInterval(() => {
@@ -1130,7 +1137,8 @@
     const v = render(`<div class="center"><div class="avatar lg">${esc(initials(S.user.nama))}</div>
       <h1 class="h-lg" style="margin:14px 0 4px">${esc(S.user.nama)}</h1><p class="small">Ruang amanmu untuk tumbuh, setiap hari.</p></div>
       <div class="card soft row mt">${ic('shield')}<div><div style="font-weight:600">Privasi adalah prioritas</div><div class="small" style="color:var(--primary)">Data pribadi tetap milikmu</div></div></div>
-      <div class="stack mt">${item('history', 'Riwayat perawatanku', '#/riwayat')}${item('notebook', 'Jurnal pribadiku', '#/jurnal')}${item('smile', 'Insight suasana hati', '#/insight')}${item('users', 'Komunitas dukungan', '#/komunitas')}${item('book', 'Panduan merawat diri', '#/edukasi')}</div>
+      <div class="stack mt">${item('history', 'Riwayat perawatanku', '#/riwayat')}${item('notebook', 'Jurnal pribadiku', '#/jurnal')}${item('smile', 'Insight suasana hati', '#/insight')}${item('users', 'Komunitas dukungan', '#/komunitas')}${item('book', 'Panduan merawat diri', '#/edukasi')}
+        <button type="button" class="list-item" id="a11y-prof" style="width:100%;text-align:left"><span style="color:var(--primary)">${ic('a11y')}</span><div class="grow t" style="font-weight:500">Aksesibilitas<div class="s">Ukuran teks, suara, kontras, getar</div></div><span class="chev">${ic('chev')}</span></button></div>
       <h2 class="h-md">Data diri</h2>
       <form id="f" class="card"><label class="field"><span>NAMA</span><input class="input" name="nama" value="${esc(S.user.nama)}" maxlength="40" required></label>
         <label class="field"><span>NOMOR TELEPON</span><input class="input" name="telepon" value="${esc(S.user.telepon || '')}" inputmode="tel" maxlength="16"></label>
@@ -1148,6 +1156,7 @@
       apiPost({ action: 'update', sheet: 'Users', id: S.user.user_id, patch: { nama: S.user.nama, telepon: S.user.telepon, alamat: S.user.alamat } }).catch(() => toast('Gagal sinkron ke server.'));
       toast('Profil tersimpan ✓'); V.profil();
     };
+    $('#a11y-prof', v).onclick = a11yPanel;
     $('#out', v).onclick = () => {
       const s = openSheet(`<h3>Keluar dari akun?</h3><p class="small" style="font-size:13.5px;margin-bottom:18px">Datamu tetap tersimpan. Kamu bisa masuk lagi kapan saja dengan email dan kata sandi.</p>
         <button class="btn pill" id="yes">Ya, keluar</button><button class="btn ghost" data-close>Batal</button>`);
@@ -1254,6 +1263,7 @@
         <p class="si-p">Konsultasi berlangsung secara privat, aman, dan tanpa menghakimi.</p>
         <div class="small">${si.state === 'berlangsung' ? 'Percakapan aktif' : si.state === 'belum' ? 'Sesi terjadwal' : 'Sesi selesai'}</div><div class="small" style="margin-bottom:18px">${esc(si.label)}</div>
         ${o.booking.mode === 'offline' && o.lokasi ? `<div class="small" style="margin:-10px 0 18px">📍 ${esc(o.lokasi)}</div>` : ''}
+        ${o.booking.kebutuhan ? `<div class="note" style="margin:-6px 0 18px">${ic('a11y')}<div><b>Kebutuhan khusus:</b> ${esc(o.booking.kebutuhan)}</div></div>` : ''}
         <button class="btn" data-close>Kembali ke percakapan</button>`);
       return s;
     };
@@ -1328,7 +1338,11 @@
       try {
         const before = o.messages().length;
         await o.poll();
-        if (o.messages().length !== before) draw(window.innerHeight + window.scrollY > document.body.scrollHeight - 200);
+        if (o.messages().length !== before) {
+          draw(window.innerHeight + window.scrollY > document.body.scrollHeight - 200);
+          const last = o.messages()[o.messages().length - 1];
+          if (last && last.pengirim !== o.me) { cue('msg'); announce(`Pesan baru dari ${o.otherName}: ${last.pesan || 'lampiran'}`); }
+        }
       } catch (e) { /* coba lagi */ }
       busy = false;
     }, 4000) : null;
@@ -1495,6 +1509,12 @@
         <div class="time-grid" id="tg"></div>` : '<div class="empty">Belum ada jadwal tersedia. Coba profesional lain atau cek lagi nanti.</div>'}
       <div class="sum-card mt"><div class="row between"><span>Biaya konsultasi</span><b>${gratis ? `<s>${rupiah(TARIF[mode].harga)}</s> <span class="free">Gratis</span>` : rupiah(TARIF[mode].harga)}</b></div>
         ${gratis ? `<div class="small mt-s">${gratis === 'percobaan' ? `Memakai 1 dari ${k.percobaan} sisa sesi percobaan pengguna baru.` : 'Memakai sesi gratis bulan ini.'}</div>` : `<div class="small mt-s">${mode === 'offline' ? 'Bayar lewat QRIS atau Virtual Account setelah memilih jadwal. Batas bayar 1 jam.' : 'Kuota gratismu sudah terpakai. Bayar lewat QRIS atau Virtual Account.'}</div>`}</div>
+      <fieldset class="needs mt"><legend>Kebutuhan khusus <small>(opsional)</small></legend>
+        <label class="chk"><input type="checkbox" name="need" value="Juru bahasa isyarat (BISINDO)"> Juru bahasa isyarat (BISINDO)</label>
+        ${mode === 'offline' ? `<label class="chk"><input type="checkbox" name="need" value="Akses kursi roda"> Akses kursi roda</label>
+        <label class="chk"><input type="checkbox" name="need" value="Datang dengan pendamping"> Datang dengan pendamping</label>` : '<label class="chk"><input type="checkbox" name="need" value="Lebih nyaman lewat chat (tanpa telepon)"> Lebih nyaman lewat chat (tanpa telepon)</label>'}
+        <label class="chk"><input type="checkbox" name="need" value="Butuh dokumen huruf besar / dibacakan"> Butuh materi huruf besar / dibacakan</label>
+      </fieldset>
       <button class="btn mt" id="ok" disabled>Oke, pilih jadwal</button>`);
     const drawTimes = () => {
       v.querySelectorAll('.dchip').forEach((b) => b.classList.toggle('on', b.dataset.d === day));
@@ -1507,7 +1527,8 @@
     $('#ok', v).onclick = async () => {
       const s = S.data.Jadwal.find((j) => j.id === sel); if (!s) return;
       const btn = $('#ok', v); btn.disabled = true; btn.textContent = 'Memproses…';
-      let row = { id: uid('B'), user_id: S.user.user_id, profesional_id: p.id, jadwal_id: s.id, mode, created_at: nowIso() };
+      const kebutuhan = Array.from(v.querySelectorAll('input[name=need]:checked')).map((x) => x.value).join('; ');
+      let row = { id: uid('B'), user_id: S.user.user_id, profesional_id: p.id, jadwal_id: s.id, mode, kebutuhan, created_at: nowIso() };
       try {
         if (API) {
           const j = await apiPost({ action: 'append', sheet: 'Booking', row });
@@ -1571,6 +1592,7 @@
         <div class="eyebrow">Ringkasan pesanan · #${esc(b.id)}</div>
         <div class="kv2"><span>Jadwal</span><b>${esc(si.label)}</b></div>
         <div class="kv2"><span>Layanan</span><b>Konsultasi ${esc(b.mode)} · ${esc(b.durasi || TARIF[b.mode].durasi)} menit</b></div>
+        ${b.kebutuhan ? `<div class="kv2"><span>Kebutuhan khusus</span><b>${esc(b.kebutuhan)}</b></div>` : ''}
         <div class="kv2 total"><span>Total</span><b>${Number(b.biaya) ? rupiah(b.biaya) : 'Gratis'}</b></div>
       </div>`;
 
@@ -1733,7 +1755,8 @@
     let t = 0, done = false;
     const beat = setInterval(() => {
       t++;
-      if (t === 2) $('#cst', el).textContent = 'Berdering…';
+      if (t === 2) { $('#cst', el).textContent = 'Berdering…'; announce('Berdering'); }
+      if (t >= 2 && (t - 2) % 5 === 0) cue('ring');
       if (ctx && t >= 2) { const on = sound && (t - 2) % 5 === 0; gain.gain.setTargetAtTime(on ? 0.12 : 0, ctx.currentTime, 0.02); if (on) setTimeout(() => gain && gain.gain.setTargetAtTime(0, ctx.currentTime, 0.02), 1000); }
       if (t >= 32) finish('Tidak dijawab', 'tidak dijawab');
     }, 1000);
@@ -1810,6 +1833,7 @@
     const lewat = list.filter((b) => b.tanggal < now).sort((a, b) => (b.tanggal + b.jam).localeCompare(a.tanggal + a.jam));
     const item = (b) => { const si = sesiInfo(b); const unread = b.pengirim_terakhir === 'pasien';
       return `<a class="list-item" href="#/dokter/chat/${esc(b.id)}"><span class="icon-bubble">${ic(b.mode === 'offline' ? 'hospital' : 'video')}</span><div class="grow"><div class="t">${esc(b.nama_pasien)} ${unread ? '<span class="badge belum">Pesan baru</span>' : ''}${b.status === 'Menunggu pembayaran' ? '<span class="badge selesai">Belum dibayar</span>' : ''}</div>
+        ${b.kebutuhan ? `<div class="s need-s">${ic('a11y')} ${esc(b.kebutuhan)}</div>` : ''}
         <div class="s">${esc(fmtDM(si.start))} · ${esc(String(b.jam).split('-').map(jam).join('–'))} · ${esc(b.mode)}</div>${b.pesan_terakhir ? `<div class="s" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.pengirim_terakhir === 'dokter' ? 'Anda: ' : ''}${esc(b.pesan_terakhir)}</div>` : ''}</div><span class="chev">${ic('chev')}</span></a>`; };
     render(`<div class="eyebrow">${esc(p.nama)}</div><h1 class="h-lg">Pasien Anda</h1>
       <h2 class="h-md">Jadwal mendatang</h2><div class="stack">${aktif.length ? aktif.map(item).join('') : '<div class="empty">Belum ada jadwal.</div>'}</div>
@@ -1837,6 +1861,123 @@
       }
     });
   };
+
+  /* =================== Aksesibilitas ♿ =================== */
+  // Pengaturan disimpan di perangkat (berlaku juga sebelum login)
+  const A11Y_KEY = 'sehatin_a11y';
+  const A11Y_DEFAULT = { teks: 1, kontras: false, gelap: false, font: false, suara: false, sentuh: false, isyarat: false, besar: false, sederhana: false, tenang: false, seen: false };
+  const A11Y = (() => { try { return Object.assign({}, A11Y_DEFAULT, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')); } catch (e) { return Object.assign({}, A11Y_DEFAULT); } })();
+  const a11ySave = () => { try { localStorage.setItem(A11Y_KEY, JSON.stringify(A11Y)); } catch (e) { /* abaikan */ } };
+
+  function a11yApply() {
+    const h = document.documentElement;
+    h.style.zoom = A11Y.teks === 1 ? '' : String(A11Y.teks);
+    [['kontras', 'a11y-contrast'], ['gelap', 'a11y-dark'], ['font', 'a11y-font'], ['besar', 'a11y-big'], ['sederhana', 'a11y-simple'], ['tenang', 'a11y-calm']]
+      .forEach(([k, c]) => h.classList.toggle(c, !!A11Y[k]));
+    if (A11Y.sederhana) h.classList.add('a11y-calm');
+    if (A11Y.font && !document.getElementById('font-atkinson')) {
+      const l = document.createElement('link'); l.id = 'font-atkinson'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap';
+      document.head.appendChild(l);
+    }
+    const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = A11Y.gelap ? '#0F1724' : '#1F5BD8';
+  }
+
+  // ---- Suara (text-to-speech bawaan browser, bahasa Indonesia) ----
+  const canSpeak = () => 'speechSynthesis' in window;
+  let idVoice = null;
+  const pickVoice = () => { if (!canSpeak()) return; const vs = speechSynthesis.getVoices(); idVoice = vs.find((v) => /^id|ind/i.test(v.lang)) || null; };
+  if (canSpeak()) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function speak(text, force) {
+    if (!canSpeak() || (!force && !A11Y.suara && !A11Y.sentuh)) return;
+    const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1500); if (!t) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'id-ID'; if (idVoice) u.voice = idVoice; u.rate = 0.95;
+    speechSynthesis.speak(u);
+  }
+  // Pengumuman untuk screen reader (selalu) + pemandu suara (kalau aktif)
+  function announce(text, speakIt = true) {
+    const live = $('#a11y-live'); if (live) { live.textContent = ''; setTimeout(() => { live.textContent = text; }, 30); }
+    if (speakIt && A11Y.suara) speak(text);
+  }
+  // Isyarat visual & getar (untuk pengguna tuli / tunarungu)
+  function cue(kind) {
+    if (!A11Y.isyarat) return;
+    try { navigator.vibrate && navigator.vibrate(kind === 'ring' ? [400, 200, 400] : kind === 'phase' ? 120 : 200); } catch (e) { /* abaikan */ }
+    document.body.classList.remove('a11y-flash'); void document.body.offsetWidth; document.body.classList.add('a11y-flash');
+  }
+  function readPage() {
+    const h = ($('#topbar h1') || {}).textContent || '';
+    const body = Array.from($('#view').querySelectorAll('h1,h2,h3,p,li,.t,.s,.name,.role,.price,b,label,.btn,.small'))
+      .filter((el) => el.offsetParent !== null && !el.closest('[aria-hidden=true]')).map((el) => el.innerText.trim()).filter(Boolean);
+    const uniq = body.filter((x, i) => body.indexOf(x) === i);
+    speak([h, ...uniq].join('. '), true);
+  }
+  // "Baca saat disentuh": sentuh teks/tombol apa pun → dibacakan (klik tetap berjalan)
+  document.addEventListener('click', (e) => {
+    if (!A11Y.sentuh) return;
+    const el = e.target.closest('button,a,h1,h2,h3,p,li,label,.t,.s,.msg,.price,.kv2,.small,b,span');
+    if (!el || el.closest('#a11y-panel-skip')) return;
+    const txt = el.getAttribute('aria-label') || el.innerText;
+    if (txt) { speak(txt, true); el.classList.add('a11y-read'); setTimeout(() => el.classList.remove('a11y-read'), 900); }
+  }, true);
+
+  // ---- Tombol melayang & panel ----
+  function a11yFab() {
+    if ($('#a11y-fab')) return;
+    const b = document.createElement('button');
+    b.id = 'a11y-fab'; b.type = 'button'; b.setAttribute('aria-label', 'Pengaturan aksesibilitas'); b.title = 'Aksesibilitas';
+    b.innerHTML = ic('a11y');
+    b.onclick = a11yPanel;
+    document.body.appendChild(b);
+  }
+  const sw = (k, label, hint) => `<button type="button" class="a11y-sw" role="switch" aria-checked="${!!A11Y[k]}" data-k="${k}"><span class="grow"><b>${label}</b><small>${hint}</small></span><i aria-hidden="true"></i></button>`;
+  function a11yPanel() {
+    A11Y.seen = true; a11ySave(); const ban = $('#a11y-banner'); if (ban) ban.remove();
+    const s = openSheet(`<div class="row between"><h3 style="margin:0">Aksesibilitas</h3><button type="button" class="btn ghost sm" data-close>Selesai</button></div>
+      <p class="small" style="margin:6px 0 4px">Atur tampilan & suara sesuai kebutuhanmu. Tersimpan di perangkat ini.</p>
+      <div class="a11y-sec"><div class="a11y-h">${ic('eye')}<b>Penglihatan</b><span>tunanetra, katarak, low vision</span></div>
+        <div class="a11y-size" role="group" aria-label="Ukuran teks">${[[1, 'A', 'Normal'], [1.15, 'A+', 'Besar'], [1.3, 'A++', 'Sangat besar']].map(([z, l, n]) => `<button type="button" data-z="${z}" class="${A11Y.teks === z ? 'on' : ''}" aria-pressed="${A11Y.teks === z}" aria-label="Ukuran teks ${n}"><span style="font-size:${13 * z}px">${l}</span><small>${n}</small></button>`).join('')}</div>
+        ${sw('kontras', 'Kontras tinggi', 'Teks hitam pekat, garis tegas')}
+        ${sw('gelap', 'Mode gelap', 'Mengurangi silau, nyaman untuk katarak')}
+        ${sw('font', 'Huruf mudah dibaca', 'Huruf Atkinson Hyperlegible, lebih renggang')}
+        ${sw('suara', 'Pemandu suara', 'Membacakan nama halaman, hasil, dan latihan napas')}
+        ${sw('sentuh', 'Baca saat disentuh', 'Sentuh teks atau tombol untuk mendengarnya')}
+        <button type="button" class="btn ghost mt-s" id="a11y-read">${ic('speaker')} Bacakan halaman ini</button>
+        ${canSpeak() ? '' : '<p class="small">Browser ini belum mendukung fitur suara.</p>'}
+        <p class="small" style="margin-top:8px">Sehatin juga bisa dipakai dengan pembaca layar bawaan HP (TalkBack / VoiceOver).</p></div>
+      <div class="a11y-sec"><div class="a11y-h">${ic('ear')}<b>Pendengaran</b><span>tuli, tunarungu</span></div>
+        ${sw('isyarat', 'Isyarat visual & getar', 'Layar berkedip & HP bergetar untuk pesan baru, panggilan, dan latihan napas')}
+        <p class="small">Saat memesan konsultasi, kamu bisa meminta <b>juru bahasa isyarat (BISINDO)</b> atau memilih konsultasi lewat chat.</p></div>
+      <div class="a11y-sec"><div class="a11y-h">${ic('hand')}<b>Gerak</b><span>motorik, tremor</span></div>
+        ${sw('besar', 'Tombol & area sentuh besar', 'Lebih mudah ditekan')}</div>
+      <div class="a11y-sec"><div class="a11y-h">${ic('brain')}<b>Fokus</b><span>kognitif, disleksia, mudah lelah</span></div>
+        ${sw('sederhana', 'Mode sederhana', 'Tampilan lebih ringkas, menu lebih besar')}
+        ${sw('tenang', 'Kurangi animasi', 'Tanpa gerakan dan efek berkedip')}</div>
+      <button type="button" class="btn ghost" id="a11y-reset">Kembalikan ke pengaturan awal</button>`);
+    s.el.querySelector('.sheet').id = 'a11y-panel-skip';
+    s.el.querySelectorAll('.a11y-sw').forEach((b) => (b.onclick = () => {
+      const k = b.dataset.k; A11Y[k] = !A11Y[k]; b.setAttribute('aria-checked', A11Y[k]);
+      a11ySave(); a11yApply();
+      if (k === 'suara' && A11Y.suara) speak('Pemandu suara aktif.', true);
+      if (k === 'isyarat' && A11Y.isyarat) cue('test');
+      announce(`${b.querySelector('b').textContent} ${A11Y[k] ? 'aktif' : 'nonaktif'}`, false);
+    }));
+    s.el.querySelectorAll('[data-z]').forEach((b) => (b.onclick = () => {
+      A11Y.teks = Number(b.dataset.z); a11ySave(); a11yApply();
+      s.el.querySelectorAll('[data-z]').forEach((x) => { const on = Number(x.dataset.z) === A11Y.teks; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+    }));
+    $('#a11y-read', s.el).onclick = () => { s.close(); setTimeout(readPage, 250); };
+    $('#a11y-reset', s.el).onclick = () => { Object.assign(A11Y, A11Y_DEFAULT, { seen: true }); a11ySave(); a11yApply(); s.close(); toast('Pengaturan aksesibilitas dikembalikan.'); };
+  }
+  const a11yBanner = () => (A11Y.seen ? '' : `<div class="a11y-banner" id="a11y-banner" role="region" aria-label="Bantuan aksesibilitas">${ic('a11y')}<div class="grow"><b>Butuh bantuan melihat, membaca, atau mendengar?</b><span>Atur ukuran teks, suara, dan isyarat getar.</span></div>
+    <button type="button" class="btn sm" id="a11y-open">Atur</button><button type="button" class="x" id="a11y-x" aria-label="Tutup">×</button></div>`);
+  function wireBanner(v) {
+    const o = $('#a11y-open', v); if (o) o.onclick = a11yPanel;
+    const x = $('#a11y-x', v); if (x) x.onclick = () => { A11Y.seen = true; a11ySave(); $('#a11y-banner').remove(); };
+  }
+
+  a11yApply();
 
   /* =================== Router =================== */
   const ROUTES = [
@@ -1873,6 +2014,15 @@
   ];
   S.ui.navCount = 0;
   function route() {
+    routeInner();
+    // umumkan halaman untuk pembaca layar / pemandu suara
+    setTimeout(() => {
+      const h = ($('#topbar h1') || $('#view h1') || {}).textContent || 'Sehatin';
+      document.title = h.trim() + ' · Sehatin';
+      announce('Halaman ' + h.trim());
+    }, 350);
+  }
+  function routeInner() {
     if (S.ui.cleanup) { S.ui.cleanup(); S.ui.cleanup = null; }
     document.querySelectorAll('.sheet-wrap').forEach((x) => x.remove());
     $('#view').classList.remove('chat-view');
@@ -1893,6 +2043,7 @@
 
   /* =================== Start =================== */
   restore();
+  a11yFab();
   window.addEventListener('hashchange', route);
   route();
   bootstrap().then(() => { if (API && S.user && !/^#\/(dokter|chat)/.test(location.hash)) route(); });

@@ -64,6 +64,14 @@ git push -u origin main
 - **Lupa kata sandi** mengirim email dari akun Google pemilik Apps Script (kuota ±100 email/hari) berisi tautan `/#/reset/...` (berlaku 1 jam).
   Isi `SITE_URL` di `Code.gs` dengan alamat Netlify supaya tautannya selalu benar.
 
+## Aksesibilitas ♿ (v1.4)
+- **Tombol ♿** di pojok kanan bawah semua halaman (termasuk halaman Masuk), menu **Profil → Aksesibilitas**, dan sapaan "Butuh bantuan…?" saat pertama buka.
+- **Penglihatan** (tunanetra, katarak, low vision): ukuran teks A/A+/A++, kontras tinggi, mode gelap, huruf mudah dibaca (Atkinson Hyperlegible), **pemandu suara** (membacakan halaman, notifikasi, latihan napas), **baca saat disentuh**, tombol "Bacakan halaman ini". Kompatibel dengan TalkBack/VoiceOver (label, tombol "Lewati ke konten utama", pengumuman halaman).
+- **Pendengaran** (tuli, tunarungu): isyarat visual (layar berkedip) & getar untuk pesan baru, panggilan, dan latihan napas.
+- **Gerak**: tombol & area sentuh besar. **Fokus**: mode sederhana & kurangi animasi.
+- **Kebutuhan khusus saat booking**: juru bahasa isyarat (BISINDO), akses kursi roda, pendamping, chat tanpa telepon, materi huruf besar — tersimpan di kolom `kebutuhan` tab Booking dan tampil di panel dokter.
+- Pengaturan tersimpan di perangkat (localStorage), berlaku sebelum maupun sesudah login.
+
 ## Update v1.3
 - **Pesan obat:** setelah konsultasi psikiater → rincian harga (obat Rp150.000 + ongkir Rp15.000) → bayar QRIS/VA dummy + bukti → apotek menyiapkan → lacak. Harga diatur di `Code.gs` (`HARGA_OBAT`, `ONGKIR_OBAT`).
 - **Komunitas:** tombol gabung membuka grup WhatsApp (kolom `link_wa` di tab Komunitas; kalau kosong pakai `LINK_KOMUNITAS`).
