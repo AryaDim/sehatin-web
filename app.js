@@ -133,8 +133,7 @@
         { id: 'A03', kategori: 'Relasi', judul: 'Menjaga batas yang sehat', durasi: '6', ringkasan: 'Batas bukan tembok — batas adalah cara menjaga relasi tetap sehat.', kutipan: 'Berkata tidak pada satu hal berarti berkata ya pada dirimu.', isi: '## Apa itu batas yang sehat?\nBatas adalah aturan pribadi tentang apa yang nyaman dan tidak nyaman bagimu. Batas membantu orang lain memahami cara memperlakukanmu.\n\n## Mulai menetapkan batas\n1. Kenali situasi yang membuatmu lelah atau tidak nyaman.\n2. Sampaikan dengan kalimat "aku", misalnya "Aku butuh waktu istirahat malam ini."\n3. Konsisten, walau terasa canggung di awal.\n4. Hargai juga batas orang lain.', unggulan: 'FALSE' }
       ],
       Komunitas: [
-        { id: 'K01', nama: 'Jeda untuk diri', deskripsi: 'Mengelola stres & rutinitas', jadwal: 'Selasa · 19.00 WIB', link_wa: LINK_KOMUNITAS, aturan: RULES, aktif: 'TRUE' },
-        { id: 'K02', nama: 'Bertumbuh bersama', deskripsi: 'Berbagi pengalaman dan saling mendukung', jadwal: 'Sabtu · 10.00 WIB', link_wa: LINK_KOMUNITAS, aturan: RULES, aktif: 'TRUE' }
+        { id: 'K01', nama: 'Jeda untuk diri', deskripsi: 'Mengelola stres & rutinitas', jadwal: 'Selasa · 19.00 WIB', link_wa: LINK_KOMUNITAS, aturan: RULES, aktif: 'TRUE' }
       ]
     };
   }
@@ -993,7 +992,7 @@
     render(`<h1 class="h-xl">Kamu tidak sendirian.</h1>
       <p class="sub">Temukan dukungan dalam ruang yang hangat dan saling menghargai.</p>
       <div class="card blue row" style="padding:24px 20px">${ic('users')}<div><div style="font-weight:600;font-size:16px">Didengar. Dipahami. Ditemani.</div><div class="small" style="color:#fff;opacity:.85">Kelompok dukungan via WhatsApp</div></div></div>
-      <h2 class="h-md">Pilih ruangmu</h2>
+      <h2 class="h-md">${ks.length > 1 ? 'Pilih ruangmu' : 'Grup komunitas'}</h2>
       <div class="stack">${ks.map((k) => `<div class="pro"><div class="row" style="align-items:flex-start"><span class="icon-bubble">${ic('users')}</span><div><div class="name">${esc(k.nama)}</div><div class="topic" style="margin-top:6px">${esc(k.deskripsi)}</div></div></div>
         <div class="foot"><span class="small">${esc(k.jadwal)}</span><a class="btn ghost sm" href="#/komunitas/${k.id}">Info bergabung</a></div></div>`).join('')}</div>
       <div class="note mt">${ic('shield')}<div>Jaga privasi dan saling menghormati. Nomor WhatsApp-mu hanya terlihat oleh anggota grup.</div></div>`);
