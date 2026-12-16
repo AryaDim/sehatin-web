@@ -988,7 +988,8 @@
 
   V.komunitas = function () {
     topbar({ title: 'Ruang bertumbuh' }); tabbar('home');
-    const ks = S.data.Komunitas.filter((k) => String(k.aktif).toUpperCase() !== 'FALSE');
+    // hanya 1 komunitas (K01) — tidak bergantung pada isi sheet
+    const ks = [S.data.Komunitas.find((k) => k.id === 'K01') || seedContent().Komunitas[0]];
     render(`<h1 class="h-xl">Kamu tidak sendirian.</h1>
       <p class="sub">Temukan dukungan dalam ruang yang hangat dan saling menghargai.</p>
       <div class="card blue row" style="padding:24px 20px">${ic('users')}<div><div style="font-weight:600;font-size:16px">Didengar. Dipahami. Ditemani.</div><div class="small" style="color:#fff;opacity:.85">Kelompok dukungan via WhatsApp</div></div></div>
@@ -1002,7 +1003,7 @@
     const k = S.data.Komunitas.find((x) => x.id === id); if (!k) return go('#/komunitas');
     topbar({ title: 'Ruang bertumbuh', fallback: '#/komunitas' }); tabbar('home');
     const rules = String(k.aturan || RULES).split('|').filter(Boolean);
-    const link = k.link_wa || LINK_KOMUNITAS;
+    const link = LINK_KOMUNITAS; // link grup WhatsApp dikunci di sini
     const v = render(`<h1 class="h-xl">Ruang yang aman dimulai dari kita.</h1>
       <p class="link" style="font-size:13px">${esc(k.nama)} · ${esc(k.jadwal)}</p>
       <div class="card mt"><h3 style="font-size:18px">Sebelum bergabung</h3><ul class="rules">${rules.map((r, i) => `<li><b>${pad(i + 1)}</b>${esc(r)}</li>`).join('')}</ul></div>
